@@ -199,7 +199,8 @@ describe("configuration validation", () => {
       ["overlapping ranges", (c) => (c.sizeBands[1].max = 60), /overlap/],
       ["no target industry", (c) => (c.industryFit = {}), /at least one target industry/],
       ["location without countries", (c) => { c.requirements.location.enabled = true; c.geography.countries = [] }, /at least one country/],
-      ["inferred above stated", (c) => (c.digitalOpportunity.inferred = 1.2), /0–100%/],
+      ["credit above 100%", (c) => (c.digitalOpportunity.supported = 1.2), /0–100%/],
+      ["levels out of order", (c) => (c.digitalOpportunity.exploratory = 0.9), /confirmed ≥ supported ≥ exploratory/],
       ["tiers inverted", (c) => (c.tiers.moderate = 90), /Moderate < High/],
     ]
     for (const [name, patch, re] of cases) {

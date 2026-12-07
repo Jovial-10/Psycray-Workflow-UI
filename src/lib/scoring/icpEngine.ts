@@ -25,7 +25,7 @@
  *   - only erasable TypeScript syntax
  */
 
-export const ICP_ALGORITHM_VERSION = "3.0.0"
+export const ICP_ALGORITHM_VERSION = "4.0.0"
 /** Version label for scores produced by the original keyword rules. */
 export const LEGACY_ALGORITHM_VERSION = "1-keyword"
 
@@ -52,6 +52,7 @@ export type IndustryCategory =
   | "nonprofit"
   | "other"
 
+/** Services Psycray delivers (what a Digital Opportunity can be for). */
 export type DigitalNeedType =
   | "workflow_automation"
   | "system_integration"
@@ -59,8 +60,34 @@ export type DigitalNeedType =
   | "custom_software"
   | "legacy_modernization"
   | "data_reporting"
+  | "website_development"
+  | "website_modernization"
+  | "internal_dashboards"
+  | "process_improvement"
 
-export type GrowthSignalType = "hiring" | "funding" | "expansion" | "acquisition" | "partnership" | "product_launch"
+/**
+ * How well a Digital Opportunity is established (engine v4):
+ *   confirmed   direct evidence of a technical need or operational bottleneck
+ *   supported   company information supports a specific, reasonable opportunity
+ *   exploratory a plausible idea that needs discovery
+ */
+export type OpportunityLevel = "confirmed" | "supported" | "exploratory"
+
+export type GrowthSignalType =
+  | "hiring"
+  | "funding"
+  | "expansion"
+  | "new_facility"
+  | "investment"
+  | "modernization"
+  | "acquisition"
+  | "partnership"
+  | "product_launch"
+  | "leadership_change"
+  | "ownership_change"
+
+/** Organisational changes: relevant context, weaker than growth. */
+export const ORGANISATIONAL_SIGNALS: GrowthSignalType[] = ["leadership_change", "ownership_change"]
 
 export type OwnerType = "technical_leader" | "product_leader" | "operations_leader" | "in_house_engineering"
 
@@ -74,9 +101,9 @@ export const CRITERIA: { key: CriterionKey; label: string; description: string }
   {
     key: "digital_opportunity",
     label: "Digital Opportunity",
-    description: "Evidence of a need Psycray delivers: automation, integrations, portals or custom software.",
+    description: "Where Psycray could help: a confirmed need, or an opportunity the company's business supports. What the company already sells never counts.",
   },
-  { key: "growth_signals", label: "Growth Signals", description: "Recent, verified hiring, funding, expansion or partnership news about this company." },
+  { key: "growth_signals", label: "Growth Signals", description: "Recent, verified business developments about this company: hiring, funding, expansion, investment, new facilities, modernization, partnerships, launches." },
   {
     key: "project_ownership",
     label: "Project Ownership",
@@ -108,16 +135,31 @@ export const DIGITAL_NEEDS: { key: DigitalNeedType; label: string }[] = [
   { key: "customer_portal", label: "Customer or partner portal" },
   { key: "custom_software", label: "Custom software" },
   { key: "legacy_modernization", label: "Legacy modernisation" },
-  { key: "data_reporting", label: "Data and reporting" },
+  { key: "data_reporting", label: "Data access and reporting" },
+  { key: "website_development", label: "Website or application development" },
+  { key: "website_modernization", label: "Website modernisation" },
+  { key: "internal_dashboards", label: "Internal dashboards" },
+  { key: "process_improvement", label: "Digital process improvement" },
+]
+
+export const OPPORTUNITY_LEVELS: { key: OpportunityLevel; label: string }[] = [
+  { key: "confirmed", label: "Confirmed need" },
+  { key: "supported", label: "Supported opportunity" },
+  { key: "exploratory", label: "Exploratory opportunity" },
 ]
 
 export const GROWTH_SIGNALS: { key: GrowthSignalType; label: string }[] = [
   { key: "hiring", label: "Hiring" },
   { key: "funding", label: "Funding" },
   { key: "expansion", label: "Expansion" },
-  { key: "acquisition", label: "Acquisition" },
+  { key: "new_facility", label: "New facility" },
+  { key: "investment", label: "Investment" },
+  { key: "modernization", label: "Operational modernisation" },
+  { key: "acquisition", label: "Acquisition (as buyer)" },
   { key: "partnership", label: "Partnership" },
-  { key: "product_launch", label: "Product launch" },
+  { key: "product_launch", label: "New product or service" },
+  { key: "leadership_change", label: "Leadership change" },
+  { key: "ownership_change", label: "Ownership change (acquired, merged)" },
 ]
 
 export const OWNER_TYPES: { key: OwnerType; label: string }[] = [
@@ -130,6 +172,9 @@ export const OWNER_TYPES: { key: OwnerType; label: string }[] = [
 const INDUSTRY_KEYS = INDUSTRY_CATEGORIES.map((c) => c.key)
 const NEED_KEYS = DIGITAL_NEEDS.map((c) => c.key)
 const GROWTH_KEYS = GROWTH_SIGNALS.map((c) => c.key)
+const LEVEL_KEYS = OPPORTUNITY_LEVELS.map((c) => c.key)
+/** The six services engine v3 knew; a stored list with all of them meant "every service". */
+const V3_NEED_KEYS: DigitalNeedType[] = ["workflow_automation", "system_integration", "customer_portal", "custom_software", "legacy_modernization", "data_reporting"]
 const OWNER_KEYS = OWNER_TYPES.map((c) => c.key)
 const CUSTOMER_KEYS: CustomerType[] = ["B2B", "B2C", "Enterprise", "Government"]
 
@@ -156,9 +201,14 @@ export interface IcpConfig {
   industryFit: Partial<Record<IndustryCategory, number>>
   /** Preferred employee ranges; must not overlap. Counts outside every band earn 0. */
   sizeBands: SizeBand[]
-  digitalOpportunity: { types: DigitalNeedType[]; stated: number; inferred: number }
+  /** Share of the Digital Opportunity weight per level of the best opportunity found. */
+  digitalOpportunity: { types: DigitalNeedType[]; confirmed: number; supported: number; exploratory: number }
   /** Strength of one verified signal of each type; 0 = ignored. */
   growthSignalStrength: Record<GrowthSignalType, number>
+  /** A signal of minor business significance counts at this share. */
+  minorSignalFactor: number
+  /** A signal inferred rather than reported counts at this share. */
+  inferredSignalFactor: number
   /** Signals older than this (relative to the research date) don't count. */
   growthWindowMonths: number
   /** Undated signals count at this share of their strength. */
@@ -213,15 +263,22 @@ export const DEFAULT_ICP_CONFIG: IcpConfig = {
     { min: 51, max: 250, fraction: 0.7 },
     { min: 251, max: 1000, fraction: 0.25 },
   ],
-  digitalOpportunity: { types: [...NEED_KEYS], stated: 1, inferred: 0.5 },
+  digitalOpportunity: { types: [...NEED_KEYS], confirmed: 1, supported: 0.8, exploratory: 0.4 },
   growthSignalStrength: {
     hiring: 0.6,
     funding: 0.6,
     expansion: 0.6,
+    new_facility: 0.6,
+    investment: 0.5,
+    modernization: 0.6,
     acquisition: 0.5,
     partnership: 0.3,
     product_launch: 0.3,
+    leadership_change: 0.25,
+    ownership_change: 0.2,
   },
+  minorSignalFactor: 0.5,
+  inferredSignalFactor: 0.5,
   growthWindowMonths: 18,
   undatedSignalFactor: 0.5,
   projectOwnership: { types: [...OWNER_KEYS], stated: 1, inferred: 0.5 },
@@ -269,14 +326,22 @@ export function normalizeConfig(raw: unknown): IcpConfig {
         })
       : d.sizeBands.map((b) => ({ ...b })),
     digitalOpportunity: {
-      types: list(dig.types, NEED_KEYS, d.digitalOpportunity.types),
-      stated: num(dig.stated, d.digitalOpportunity.stated),
-      inferred: num(dig.inferred, d.digitalOpportunity.inferred),
+      // A v3 list with all six services meant "all": it includes the services added in v4
+      types:
+        Array.isArray(dig.types) && V3_NEED_KEYS.every((k) => (dig.types as unknown[]).includes(k))
+          ? [...new Set([...list(dig.types, NEED_KEYS, []), ...NEED_KEYS])].filter((k) => NEED_KEYS.includes(k))
+          : list(dig.types, NEED_KEYS, d.digitalOpportunity.types),
+      // v3 configs had stated/inferred: "stated" maps to confirmed; the new levels use the defaults
+      confirmed: num(dig.confirmed, num(dig.stated, d.digitalOpportunity.confirmed)),
+      supported: num(dig.supported, d.digitalOpportunity.supported),
+      exploratory: num(dig.exploratory, d.digitalOpportunity.exploratory),
     },
     growthSignalStrength: {
       ...d.growthSignalStrength,
       ...fractionMap(r.growthSignalStrength, GROWTH_KEYS, d.growthSignalStrength),
     } as IcpConfig["growthSignalStrength"],
+    minorSignalFactor: num(r.minorSignalFactor, d.minorSignalFactor),
+    inferredSignalFactor: num(r.inferredSignalFactor, d.inferredSignalFactor),
     growthWindowMonths: num(r.growthWindowMonths, d.growthWindowMonths),
     undatedSignalFactor: num(r.undatedSignalFactor, d.undatedSignalFactor),
     projectOwnership: {
@@ -335,8 +400,10 @@ export function validateConfig(config: IcpConfig): string[] {
   if (!bands.some((b) => b.fraction > 0)) errors.push("Add at least one preferred employee range.")
 
   const { digitalOpportunity: dig, projectOwnership: own } = config
-  if (!frac(dig.stated) || !frac(dig.inferred)) errors.push("Digital opportunity credits must be 0–100%.")
-  if (dig.inferred > dig.stated) errors.push("Inferred digital needs can't earn more than stated ones.")
+  if (!frac(dig.confirmed) || !frac(dig.supported) || !frac(dig.exploratory)) errors.push("Digital opportunity credits must be 0–100%.")
+  if (dig.supported > dig.confirmed || dig.exploratory > dig.supported) {
+    errors.push("Digital opportunity credits must go confirmed ≥ supported ≥ exploratory.")
+  }
   if (!frac(own.stated) || !frac(own.inferred)) errors.push("Project ownership credits must be 0–100%.")
   if (own.inferred > own.stated) errors.push("Inferred project owners can't earn more than stated ones.")
   for (const [k, v] of Object.entries(config.growthSignalStrength)) if (!frac(v as number)) errors.push(`Growth signal strength for ${k} must be 0–100%.`)
@@ -344,6 +411,8 @@ export function validateConfig(config: IcpConfig): string[] {
     errors.push("Growth signal window must be 1–60 months.")
   }
   if (!frac(config.undatedSignalFactor)) errors.push("Undated signal credit must be 0–100%.")
+  if (!frac(config.minorSignalFactor)) errors.push("Minor signal credit must be 0–100%.")
+  if (!frac(config.inferredSignalFactor)) errors.push("Inferred signal credit must be 0–100%.")
 
   const req = config.requirements
   if (req.location.enabled && config.geography.countries.length === 0) errors.push("Add at least one country to require a location.")
@@ -379,7 +448,9 @@ export function describeConfigChanges(before: IcpConfig, after: IcpConfig): { ki
   if (
     canonicalJson(before.growthSignalStrength) !== canonicalJson(after.growthSignalStrength) ||
     before.growthWindowMonths !== after.growthWindowMonths ||
-    before.undatedSignalFactor !== after.undatedSignalFactor
+    before.undatedSignalFactor !== after.undatedSignalFactor ||
+    before.minorSignalFactor !== after.minorSignalFactor ||
+    before.inferredSignalFactor !== after.inferredSignalFactor
   ) {
     out.push({ kind: "criteria", text: "Growth signal rules changed" })
   }
@@ -420,11 +491,20 @@ export interface IcpEvidence {
   external_results: number
   industry: { category: IndustryCategory; label: string; evidence: EvidenceRef } | null
   employee_counts: { min: number; max: number; evidence: EvidenceRef }[]
+  /** Engine v4: opportunities for Psycray, each with its level and whether it concerns the company's own operations. */
+  digital_opportunities?: DigitalOpportunity[]
+  /** Engine v2–v3 evidence only (stated/inferred needs). Read when digital_opportunities is absent. */
   digital_needs: { type: DigitalNeedType; basis: Basis; evidence: EvidenceRef }[]
+  /** Engine v4: technology the company already uses or sells. Context only; never scored. */
+  technology_context?: EvidenceRef[]
   growth_signals: {
     type: GrowthSignalType
     date: string | null
     about_target: boolean
+    /** Engine v4. Absent in older evidence = major. */
+    significance?: "major" | "minor"
+    /** Engine v4. Absent in older evidence = reported. */
+    basis?: "reported" | "inferred"
     evidence: EvidenceRef
   }[]
   owners: { type: OwnerType; basis: Basis; evidence: EvidenceRef }[]
@@ -435,6 +515,27 @@ export interface IcpEvidence {
   revenue?: { min_usd: number; max_usd: number; evidence: EvidenceRef }[]
   unknowns: string[]
 }
+
+export interface DigitalOpportunity {
+  service: DigitalNeedType
+  level: OpportunityLevel
+  /** "own_offering": describes what the company sells, not a need it has. Never counted. */
+  about: "own_operations" | "own_offering"
+  /** One line: why this would help (the classifier's reading, shown as such). */
+  rationale: string
+  /**
+   * What the quoted evidence describes (engine v4). Drives deterministic rules:
+   * what_they_sell → never counted; general_profile → at most exploratory;
+   * supported needs how_they_operate or customer_experience.
+   */
+  evidence_is?: EvidenceKind
+  evidence: EvidenceRef
+}
+
+export type EvidenceKind = "what_they_sell" | "how_they_operate" | "customer_experience" | "general_profile"
+const EVIDENCE_KINDS: EvidenceKind[] = ["what_they_sell", "how_they_operate", "customer_experience", "general_profile"]
+/** Website quality can't be judged from extracted page text, so these are exploratory unless a source confirms them. */
+const WEBSITE_SERVICES: DigitalNeedType[] = ["website_development", "website_modernization"]
 
 export interface NormalizeContext {
   domain: string
@@ -468,6 +569,14 @@ export interface CriterionResult {
   status: CriterionStatus
   reason: string
   evidence: EvidenceRef[]
+  /** Engine v4: e.g. "Supported opportunity, not a confirmed project", "Verified growth signals". */
+  classification: string | null
+  /** Engine v4: the scoring rule applied, with the configured numbers. */
+  rule: string
+  /** Engine v4: the extracted attributes the criterion was judged on. */
+  attributes: Record<string, string>
+  /** Engine v4: what would be needed to judge it better, when relevant. */
+  missing: string | null
 }
 
 export interface RequirementResult {
@@ -737,6 +846,38 @@ export function normalizeEvidence(raw: unknown, context: NormalizeContext): IcpE
     (x) => `${x.type}|${x.basis}|${x.evidence.source}`,
   )
 
+  // Engine v4 opportunities. A classifier that still sends v3 "digital_needs"
+  // is read through the legacy mapping at scoring time instead.
+  const digital_opportunities = Array.isArray(r.digital_opportunities)
+    ? uniqueBy(
+        asArray(r.digital_opportunities)
+          .map((item) => {
+            const e = obj(item)
+            const service = oneOf(e.service ?? e.type, NEED_KEYS)
+            const level = oneOf(e.level, LEVEL_KEYS)
+            if (!service || !level) return null
+            // Evidence describing what the company sells is its offering, whatever "about" says
+            const evidence_is: EvidenceKind = oneOf(e.evidence_is, EVIDENCE_KINDS) ?? "general_profile"
+            const about: DigitalOpportunity["about"] =
+              evidence_is === "what_they_sell" ? "own_offering" : (oneOf(e.about, ["own_operations", "own_offering"] as DigitalOpportunity["about"][]) ?? "own_operations")
+            return { service, level, about, rationale: clean(e.rationale, 300), evidence_is, evidence: ref(e.evidence, e.source, ctx) }
+          })
+          .filter((x): x is NonNullable<typeof x> => x !== null)
+          .sort(byKey((x) => `${x.about}|${LEVEL_KEYS.indexOf(x.level)}|${x.service}|${x.evidence.source}|${x.evidence.text}`)),
+        (x) => `${x.service}|${x.level}|${x.about}|${x.evidence.source}`,
+      )
+    : undefined
+
+  const technology_context = uniqueBy(
+    asArray(r.technology_context)
+      .map((item) => {
+        const e = obj(item)
+        return ref(e.evidence ?? e.text, e.source, ctx)
+      })
+      .filter((x) => x.text !== ""),
+    (x) => `${x.text.toLowerCase()}|${x.source}`,
+  ).sort(byKey((x) => `${x.source}|${x.text}`))
+
   const growth_signals = uniqueBy(
     asArray(r.growth_signals)
       .map((item) => {
@@ -747,6 +888,8 @@ export function normalizeEvidence(raw: unknown, context: NormalizeContext): IcpE
           type,
           date: toDate(e.date),
           about_target: e.about_target === true,
+          significance: (oneOf(e.significance, ["major", "minor"]) ?? "major") as "major" | "minor",
+          basis: (oneOf(e.basis, ["reported", "inferred"]) ?? "reported") as "reported" | "inferred",
           evidence: ref(e.evidence, e.source_url ?? e.source, ctx),
         }
       })
@@ -798,7 +941,9 @@ export function normalizeEvidence(raw: unknown, context: NormalizeContext): IcpE
     external_results: retrieved.size,
     industry,
     employee_counts,
-    digital_needs,
+    ...(digital_opportunities ? { digital_opportunities } : {}),
+    digital_needs: digital_opportunities ? [] : digital_needs,
+    technology_context,
     growth_signals,
     owners,
     hq_country: normalizeCountry(clean(r.hq_country, 80)) || null,
@@ -836,26 +981,37 @@ interface Assessment {
   status: CriterionStatus
   reason: string
   evidence: EvidenceRef[]
+  classification: string | null
+  rule: string
+  attributes: Record<string, string>
+  missing: string | null
 }
 
 const labelOf = <K extends string>(list: { key: K; label: string }[], key: K) => list.find((x) => x.key === key)?.label ?? key
+const pctOf = (f: number) => `${Math.round(f * 100)}%`
 
 function bandLabel(b: SizeBand): string {
   return b.max === null ? `${b.min.toLocaleString("en-US")}+ employees` : `${b.min.toLocaleString("en-US")}–${b.max.toLocaleString("en-US")} employees`
 }
 
 function assessIndustry(ev: IcpEvidence, cfg: IcpConfig): Assessment {
+  const rule = "The company's own industry (never the industries it sells to) earns its configured share of the weight"
   if (!ev.industry) {
-    return { fraction: 0, status: "unknown", reason: "The company's own industry could not be determined", evidence: [] }
+    const reason = "The company's own industry could not be determined"
+    return { fraction: 0, status: "unknown", reason, evidence: [], classification: null, rule, attributes: {}, missing: reason }
   }
   const fraction = cfg.industryFit[ev.industry.category] ?? 0
   const name = ev.industry.label || labelOf(INDUSTRY_CATEGORIES, ev.industry.category)
-  const fit = fraction >= 1 ? "core target industry" : fraction > 0 ? `partial fit (${Math.round(fraction * 100)}%)` : "not a target industry"
+  const fit = fraction >= 1 ? "core target industry" : fraction > 0 ? `partial fit (${pctOf(fraction)})` : "not a target industry"
   return {
     fraction,
     status: fraction >= 1 ? "met" : fraction > 0 ? "partial" : "not_met",
     reason: `${name}: ${fit}`,
     evidence: [ev.industry.evidence],
+    classification: fraction >= 1 ? "Core industry" : fraction > 0 ? "Partial-fit industry" : "Not a target industry",
+    rule: `${rule}: ${labelOf(INDUSTRY_CATEGORIES, ev.industry.category)} = ${pctOf(fraction)}`,
+    attributes: { industry: name, category: labelOf(INDUSTRY_CATEGORIES, ev.industry.category) },
+    missing: null,
   }
 }
 
@@ -864,8 +1020,10 @@ function bandFor(count: number, cfg: IcpConfig): SizeBand | null {
 }
 
 function assessSize(ev: IcpEvidence, cfg: IcpConfig): Assessment {
+  const rule = `Employee ranges: ${cfg.sizeBands.map((b) => `${bandLabel(b)} = ${pctOf(b.fraction)}`).join("; ")}; outside every range = 0%`
   if (ev.employee_counts.length === 0) {
-    return { fraction: 0, status: "unknown", reason: "No employee count found", evidence: [] }
+    const reason = "No employee count found"
+    return { fraction: 0, status: "unknown", reason, evidence: [], classification: null, rule, attributes: {}, missing: "A published headcount or range (website, LinkedIn, press)" }
   }
   // Each report is a range; judge it by the band of both ends.
   const bands = ev.employee_counts.flatMap((c) => [bandFor(c.min, cfg), bandFor(c.max, cfg)])
@@ -873,43 +1031,105 @@ function assessSize(ev: IcpEvidence, cfg: IcpConfig): Assessment {
   const fraction = Math.min(...bands.map((b) => b?.fraction ?? 0))
   const evidence = ev.employee_counts.map((c) => c.evidence)
   const range = (c: { min: number; max: number }) => (c.min === c.max ? `${c.min}` : `${c.min}–${c.max}`)
+  const attributes = { employees: ev.employee_counts.map(range).join(", ") }
   if (labels.length > 1) {
     return {
       fraction,
       status: "conflicting",
       reason: `Sources disagree (${ev.employee_counts.map(range).join(" vs ")} employees); scored on the lower-fit reading`,
       evidence,
+      classification: "Conflicting headcounts",
+      rule,
+      attributes,
+      missing: null,
     }
   }
   return {
     fraction,
     status: fraction >= 1 ? "met" : fraction > 0 ? "partial" : "not_met",
-    reason: `${ev.employee_counts.map(range).join(", ")} employees: ${labels[0]}${fraction > 0 && fraction < 1 ? ` (${Math.round(fraction * 100)}%)` : ""}`,
+    reason: `${ev.employee_counts.map(range).join(", ")} employees: ${labels[0]}${fraction > 0 && fraction < 1 ? ` (${pctOf(fraction)})` : ""}`,
     evidence,
+    classification: fraction >= 1 ? "Preferred size" : fraction > 0 ? "Acceptable size" : "Outside preferred sizes",
+    rule,
+    attributes,
+    missing: null,
+  }
+}
+
+/** Engine v2–v3 evidence: "stated" needs map to supported, "inferred" to exploratory (they mixed needs with product capabilities). */
+function opportunitiesOf(ev: IcpEvidence): { list: DigitalOpportunity[]; legacy: boolean } {
+  if (ev.digital_opportunities) return { list: ev.digital_opportunities, legacy: false }
+  return {
+    legacy: true,
+    list: ev.digital_needs.map((n) => ({
+      service: n.type,
+      level: n.basis === "stated" ? "supported" : "exploratory",
+      about: "own_operations",
+      rationale: "",
+      evidence: n.evidence,
+    })),
   }
 }
 
 function assessDigital(ev: IcpEvidence, cfg: IcpConfig): Assessment {
-  const usable = ev.digital_needs.filter(
-    (n) => cfg.digitalOpportunity.types.includes(n.type) && (n.basis === "inferred" || n.evidence.verified),
-  )
+  const d = cfg.digitalOpportunity
+  const rule =
+    `Best opportunity for a selected Psycray service: confirmed need ${pctOf(d.confirmed)}, supported ${pctOf(d.supported)}, ` +
+    `exploratory ${pctOf(d.exploratory)}. What the company sells and technology it already has never count; ` +
+    `general-profile evidence and unconfirmed website opportunities are at most exploratory`
+  const { list, legacy } = opportunitiesOf(ev)
+  const ownOffering = list.filter((o) => o.about === "own_offering")
+  const capped: string[] = []
+  const usable = list
+    .filter((o) => o.about === "own_operations" && d.types.includes(o.service))
+    .map((o) => {
+      let level = o.level
+      // A "confirmed" need must cite a source the research retrieved
+      if (level === "confirmed" && !o.evidence.verified) level = "supported"
+      // Supported needs evidence about how the company operates or serves customers
+      if (level === "supported" && o.evidence_is === "general_profile") level = "exploratory"
+      // Page text can't show whether a website is dated
+      if (level !== "confirmed" && WEBSITE_SERVICES.includes(o.service) && level !== "exploratory") {
+        level = "exploratory"
+        capped.push(labelOf(DIGITAL_NEEDS, o.service).toLowerCase())
+      }
+      return level === o.level ? o : { ...o, level }
+    })
+  const notCounted = ownOffering.length > 0 ? ` (${ownOffering.length} item${ownOffering.length === 1 ? "" : "s"} describe what the company sells, not counted)` : ""
   if (usable.length === 0) {
+    const reason = `No specific opportunity for Psycray's services was identified in the sources reviewed${notCounted}`
     return {
       fraction: 0,
       status: "unknown",
-      reason: "No need for the selected services was found in the sources reviewed",
+      reason,
       evidence: [],
+      classification: null,
+      rule,
+      attributes: (ev.technology_context?.length ?? 0) > 0 ? { "technology in use": ev.technology_context!.map((t) => t.text).slice(0, 3).join("; ") } : {},
+      missing: "Information about how the company operates: processes, customer experience, systems",
     }
   }
-  const stated = usable.filter((n) => n.basis === "stated")
-  const chosen = stated.length > 0 ? stated : usable
-  const fraction = stated.length > 0 ? cfg.digitalOpportunity.stated : cfg.digitalOpportunity.inferred
-  const types = uniqueBy(chosen.map((n) => labelOf(DIGITAL_NEEDS, n.type).toLowerCase()), (t) => t)
+  const rank = (l: OpportunityLevel) => LEVEL_KEYS.indexOf(l)
+  const bestLevel = usable.map((o) => o.level).sort((a, b) => rank(a) - rank(b))[0]
+  const chosen = usable.filter((o) => o.level === bestLevel)
+  const fraction = d[bestLevel]
+  const services = uniqueBy(chosen.map((o) => labelOf(DIGITAL_NEEDS, o.service).toLowerCase()), (t) => t)
+  const why = chosen.find((o) => o.rationale)?.rationale
+  const levelLabel = labelOf(OPPORTUNITY_LEVELS, bestLevel)
   return {
     fraction,
     status: fraction >= 1 ? "met" : fraction > 0 ? "partial" : "not_met",
-    reason: `${stated.length > 0 ? "Stated" : "Inferred (not stated by a source)"} need: ${types.join(", ")}`,
-    evidence: chosen.map((n) => n.evidence),
+    reason:
+      `${levelLabel}: ${services.join(", ")}${why ? `. ${why}` : ""}${legacy ? " (from pre-v4 evidence; refresh to re-assess)" : ""}${notCounted}` +
+      (capped.length ? `. ${uniqueBy(capped, (c) => c).join(", ")} kept exploratory: page text can't show whether a site is dated` : ""),
+    evidence: chosen.slice(0, 3).map((o) => o.evidence),
+    classification: bestLevel === "confirmed" ? levelLabel : `${levelLabel}, not a confirmed project`,
+    rule,
+    attributes: {
+      services: services.join(", "),
+      ...((ev.technology_context?.length ?? 0) > 0 ? { "technology in use (context only)": ev.technology_context!.map((t) => t.text).slice(0, 3).join("; ") } : {}),
+    },
+    missing: bestLevel === "confirmed" ? null : "Direct confirmation of the need (discovery call, job post, stated problem)",
   }
 }
 
@@ -918,6 +1138,9 @@ function monthsBetween(fromIso: string, toIso: string): number {
 }
 
 function assessGrowth(ev: IcpEvidence, cfg: IcpConfig): Assessment {
+  const rule =
+    `Strongest signal per type, added up and capped at 100%. Undated ×${cfg.undatedSignalFactor}, minor ×${cfg.minorSignalFactor}, ` +
+    `inferred ×${cfg.inferredSignalFactor}; only verified sources about this company, within ${cfg.growthWindowMonths} months of the research date`
   const about = ev.growth_signals.filter((s) => s.about_target && (cfg.growthSignalStrength[s.type] ?? 0) > 0)
   const qualifying = about.filter((s) => {
     if (!s.evidence.verified) return false
@@ -927,51 +1150,84 @@ function assessGrowth(ev: IcpEvidence, cfg: IcpConfig): Assessment {
   })
   if (qualifying.length === 0) {
     if (ev.external_results === 0) {
-      return { fraction: 0, status: "unknown", reason: "No external sources were found to check for growth", evidence: [] }
+      const reason = "No external sources were found to check for growth"
+      return { fraction: 0, status: "unknown", reason, evidence: [], classification: null, rule, attributes: {}, missing: "News or announcements about the company" }
     }
     const excluded = ev.growth_signals.length - qualifying.length
+    const stale = about.filter((s) => s.evidence.verified && s.date !== null && monthsBetween(s.date, ev.researched_at) > cfg.growthWindowMonths)
     return {
       fraction: 0,
       status: about.length > 0 ? "not_met" : "unknown",
       reason:
         about.length > 0
-          ? `No verified growth signal in the last ${cfg.growthWindowMonths} months`
-          : `No counted growth signal about this company was found${excluded > 0 ? ` (${excluded} excluded: other companies, unverifiable or ignored types)` : ""}`,
+          ? `No relevant development in the last ${cfg.growthWindowMonths} months${stale.length ? ` (${stale.length} older: latest ${stale.map((s) => s.date).sort().at(-1)})` : ""}`
+          : `No development about this company was found${excluded > 0 ? ` (${excluded} excluded: other companies, unverifiable or ignored types)` : ""}`,
       evidence: [],
+      classification: about.length > 0 ? "No recent signals found" : null,
+      rule,
+      attributes: {},
+      missing: about.length > 0 ? null : "News, press releases or announcements about this company",
     }
   }
-  // Strongest signal per type counts once; dated beats undated.
+  // Strongest signal per type counts once
+  const strengthOf = (s: (typeof qualifying)[number]) =>
+    cfg.growthSignalStrength[s.type] *
+    (s.date === null ? cfg.undatedSignalFactor : 1) *
+    (s.significance === "minor" ? cfg.minorSignalFactor : 1) *
+    (s.basis === "inferred" ? cfg.inferredSignalFactor : 1)
   const best = new Map<GrowthSignalType, { strength: number; signal: (typeof qualifying)[number] }>()
   for (const s of qualifying) {
-    const strength = cfg.growthSignalStrength[s.type] * (s.date === null ? cfg.undatedSignalFactor : 1)
+    const strength = strengthOf(s)
     const current = best.get(s.type)
     if (!current || strength > current.strength) best.set(s.type, { strength, signal: s })
   }
   const picked = [...best.values()].sort(byKey((x) => x.signal.type))
   const fraction = Math.min(1, picked.reduce((sum, x) => sum + x.strength, 0))
+  const describe = (x: (typeof picked)[number]) =>
+    labelOf(GROWTH_SIGNALS, x.signal.type).toLowerCase() +
+    ` (${[x.signal.date ?? "undated", x.signal.significance === "minor" ? "minor" : null, x.signal.basis === "inferred" ? "inferred" : null].filter(Boolean).join(", ")})`
+  const growth = picked.filter((x) => !ORGANISATIONAL_SIGNALS.includes(x.signal.type))
+  const org = picked.filter((x) => ORGANISATIONAL_SIGNALS.includes(x.signal.type))
+  const reported = growth.filter((x) => x.signal.basis !== "inferred")
+  const parts = [
+    reported.length ? `Verified growth: ${reported.map(describe).join(", ")}` : null,
+    growth.length > reported.length ? `Inferred: ${growth.filter((x) => x.signal.basis === "inferred").map(describe).join(", ")}` : null,
+    org.length ? `Organisational change: ${org.map(describe).join(", ")}` : null,
+  ].filter(Boolean)
   return {
     fraction,
     status: fraction >= 1 ? "met" : fraction > 0 ? "partial" : "not_met",
-    reason: `Verified signals: ${picked.map((x) => labelOf(GROWTH_SIGNALS, x.signal.type).toLowerCase() + (x.signal.date ? ` (${x.signal.date})` : " (undated)")).join(", ")}`,
+    reason: parts.join(". "),
     evidence: picked.map((x) => x.signal.evidence),
+    classification: reported.length ? "Verified growth signals" : growth.length ? "Inferred growth signals" : "Organisational changes only",
+    rule,
+    attributes: { signals: picked.map((x) => labelOf(GROWTH_SIGNALS, x.signal.type)).join(", ") },
+    missing: null,
   }
 }
 
 function assessOwnership(ev: IcpEvidence, cfg: IcpConfig): Assessment {
+  const rule = `Named or described owner ${pctOf(cfg.projectOwnership.stated)}, implied owner ${pctOf(cfg.projectOwnership.inferred)}`
   const usable = ev.owners.filter(
     (o) => cfg.projectOwnership.types.includes(o.type) && (o.basis === "inferred" || o.evidence.verified),
   )
   if (usable.length === 0) {
-    return { fraction: 0, status: "unknown", reason: "No one identified who would own a technology project", evidence: [] }
+    const reason = "No one identified who would own a technology project"
+    return { fraction: 0, status: "unknown", reason, evidence: [], classification: null, rule, attributes: {}, missing: "Leadership or team pages naming technical, product or operations leads" }
   }
   const stated = usable.filter((o) => o.basis === "stated")
   const chosen = stated.length > 0 ? stated : usable
   const fraction = stated.length > 0 ? cfg.projectOwnership.stated : cfg.projectOwnership.inferred
+  const roles = uniqueBy(chosen.map((o) => labelOf(OWNER_TYPES, o.type).toLowerCase()), (t) => t)
   return {
     fraction,
     status: fraction >= 1 ? "met" : fraction > 0 ? "partial" : "not_met",
-    reason: `${stated.length > 0 ? "Identified" : "Likely (inferred)"}: ${uniqueBy(chosen.map((o) => labelOf(OWNER_TYPES, o.type).toLowerCase()), (t) => t).join(", ")}`,
+    reason: `${stated.length > 0 ? "Identified" : "Likely (inferred)"}: ${roles.join(", ")}`,
     evidence: chosen.map((o) => o.evidence),
+    classification: stated.length > 0 ? "Identified owner" : "Implied owner",
+    rule,
+    attributes: { roles: roles.join(", ") },
+    missing: null,
   }
 }
 
@@ -1095,6 +1351,10 @@ export function scoreCompany(evidence: IcpEvidence, config: IcpConfig = DEFAULT_
       status: a.status,
       reason: a.reason,
       evidence: a.evidence,
+      classification: a.classification,
+      rule: a.rule,
+      attributes: a.attributes,
+      missing: a.missing,
     }
   })
 

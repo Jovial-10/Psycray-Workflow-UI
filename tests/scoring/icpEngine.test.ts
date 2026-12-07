@@ -68,7 +68,7 @@ describe("refresh with unchanged evidence", () => {
   const reworded = {
     ...basecampClassification,
     industry: { ...basecampClassification.industry, category: "SaaS", label: "  Project management software " },
-    digital_needs: [...basecampClassification.digital_needs, ...basecampClassification.digital_needs],
+    digital_opportunities: [...basecampClassification.digital_opportunities, ...basecampClassification.digital_opportunities],
     growth_signals: [...basecampClassification.growth_signals].reverse(),
     project_owners: basecampClassification.project_owners.map((o) => ({ ...o, type: "Technical Leader" })),
   }

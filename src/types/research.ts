@@ -136,6 +136,16 @@ export interface IcpCriterionScore {
   reason: string
   /** Quotes and sources the criterion was judged on (scoring v2 only). */
   evidence: EvidenceRef[]
+  /** Configured weight in percent (engine v2+); null for legacy keyword scores. */
+  weight: number | null
+  /** Engine v4: e.g. "Supported opportunity, not a confirmed project". Null for older scores. */
+  classification: string | null
+  /** Engine v4: the scoring rule applied, with the configured numbers. Empty for older scores. */
+  rule: string
+  /** Engine v4: extracted attributes the criterion was judged on. */
+  attributes: Record<string, string>
+  /** Engine v4: what would be needed to judge it better. */
+  missing: string | null
 }
 
 /** How a score was produced, and how it compares with the one before it. */

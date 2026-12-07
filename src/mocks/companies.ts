@@ -51,7 +51,20 @@ function buildEvidence(domain: string, daysAgo: number, spec: EvidenceSpec): Icp
       employee_count_evidence: spec.employees
         ? [{ value: spec.employees, evidence: `About ${spec.employees} employees`, source: `${site}/about` }]
         : [],
-      digital_needs: spec.digital ? [{ ...spec.digital, evidence: spec.digital.text, source: site }] : [],
+      // Engine v4 shape: a sample "stated" need is a confirmed one, "inferred" a supported one
+      digital_opportunities: spec.digital
+        ? [
+            {
+              service: spec.digital.type,
+              level: spec.digital.basis === "stated" ? "confirmed" : "supported",
+              about: "own_operations",
+              evidence_is: "how_they_operate",
+              rationale: spec.digital.text,
+              evidence: spec.digital.text,
+              source: site,
+            },
+          ]
+        : [],
       growth_signals: growth,
       project_owners: spec.owner ? [{ ...spec.owner, evidence: spec.owner.text, source: `${site}/about` }] : [],
     },

@@ -208,14 +208,17 @@ same config + same algorithm version → same score.
 | ------------------- | -----: | --------------------------------------------------------- |
 | Industry Fit        |    20% | the company's **own** industry is a core vertical         |
 | Company Size        |    15% | 10–50 employees (51–250 scores 70%)                       |
-| Digital Opportunity |    30% | a source **states** a workflow/integration/portal need    |
-| Growth Signals      |    25% | verified signals about this company in the last 18 months |
+| Digital Opportunity |    30% | a **confirmed need** (supported 80%, exploratory 40%); what a company sells never counts |
+| Growth Signals      |    25% | verified developments about this company in the last 18 months (hiring, funding, expansion, new facility, investment, modernization, launches…; minor or inferred ones count less) |
 | Project Ownership   |    10% | a named technical/product/ops owner or in-house team      |
 
 These are the defaults (version 1). Weights, a baseline
 (`score = baseline + (100 − baseline) × weightedFit`), criteria and hard
 requirements are edited and versioned in **ICP Studio** (`/icp`).
-No evidence → **unknown** (0 points, listed as missing, not a failure).
+No evidence → **unknown** (0 points, listed as missing, not a failure). Every
+criterion also stores its classification, the rule applied, the attributes it was
+judged on and what's missing (engine v4, 2026-12-07; see
+[docs/BENCHMARK-2026-12-07.md](docs/BENCHMARK-2026-12-07.md)).
 **High Fit** ≥ 80 · **Moderate Fit** ≥ 55 · **Low Fit** < 55 · **Needs Review**
 when under 50% of the weight had evidence. After editing the engine, run
 `npm run sync:n8n` to regenerate the n8n Code nodes (the tests fail until you do).

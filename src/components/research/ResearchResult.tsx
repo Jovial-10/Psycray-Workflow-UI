@@ -285,6 +285,26 @@ function IcpScorecard({ score, tier, breakdown, scoring, onRecalculate, recalcul
                 </div>
               )
             })}
+            {change.criteria.some((c) => c.previous !== null && c.delta !== 0) && (
+              <div>
+                <p className="font-medium text-foreground">Criterion contributions</p>
+                <ul className="mt-0.5 space-y-0.5 tabular-nums">
+                  {change.criteria
+                    .filter((c) => c.previous !== null && c.delta !== 0)
+                    .map((c) => (
+                      <li key={c.criterion} className="flex justify-between gap-3 text-muted-foreground">
+                        <span>{c.criterion}</span>
+                        <span className="inline-flex items-center gap-1">
+                          {c.previous} →{" "}
+                          <ChangeValue before={c.previous} after={c.updated}>
+                            {c.updated}
+                          </ChangeValue>
+                        </span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            )}
           </div>
         )}
 
@@ -314,6 +334,7 @@ function IcpScorecard({ score, tier, breakdown, scoring, onRecalculate, recalcul
                   {c.reason && ` · ${c.reason}`}
                 </p>
                 {c.evidence.length > 0 && <EvidenceList items={c.evidence} />}
+                {c.rule && <ScoringDetails criterion={c} />}
               </li>
             ))}
           </ul>
@@ -347,6 +368,43 @@ function IcpScorecard({ score, tier, breakdown, scoring, onRecalculate, recalcul
         </p>
       </CardContent>
     </Card>
+  )
+}
+
+/** The rule, classification and attributes behind one criterion (engine v4+). */
+function ScoringDetails({ criterion: c }: { criterion: IcpCriterionScore }) {
+  const attributes = Object.entries(c.attributes)
+  return (
+    <details className="group mt-1.5 text-xs">
+      <summary className="cursor-pointer text-muted-foreground select-none hover:text-foreground">How this was scored</summary>
+      <dl className="mt-1.5 space-y-1 border-l pl-2.5 text-muted-foreground">
+        {c.classification && (
+          <div>
+            <dt className="inline font-medium text-foreground">Classification: </dt>
+            <dd className="inline">{c.classification}</dd>
+          </div>
+        )}
+        <div>
+          <dt className="inline font-medium text-foreground">Rule: </dt>
+          <dd className="inline">
+            {c.rule}. {c.weight !== null ? `${c.weight}% weight, ` : ""}
+            {c.score} of {c.max} points.
+          </dd>
+        </div>
+        {attributes.length > 0 && (
+          <div>
+            <dt className="inline font-medium text-foreground">Judged on: </dt>
+            <dd className="inline">{attributes.map(([k, v]) => `${k}: ${v}`).join(" · ")}</dd>
+          </div>
+        )}
+        {c.missing && (
+          <div>
+            <dt className="inline font-medium text-foreground">Missing: </dt>
+            <dd className="inline">{c.missing}</dd>
+          </div>
+        )}
+      </dl>
+    </details>
   )
 }
 

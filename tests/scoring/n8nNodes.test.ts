@@ -58,7 +58,7 @@ describe("generated n8n code", () => {
     assert.equal(out.icp_tier, direct.tier)
     assert.deepEqual(out.icp_breakdown.criteria, direct.criteria)
     assert.equal(out.icp_breakdown.snapshot_id, "exec-40814")
-    assert.equal(out.icp_breakdown.algorithm_version, "3.0.0")
+    assert.equal(out.icp_breakdown.algorithm_version, "4.0.0")
     assert.equal(out.icp_breakdown.config_version, "psycray-default-2026-11-21")
     assert.equal(out.parsed_synthesis.icp_evidence.domain, "basecamp.com")
     assert.equal(out.score_trigger, "research")

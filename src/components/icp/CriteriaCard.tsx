@@ -128,21 +128,29 @@ export function CriteriaCard({ draft, onChange }: Props) {
 
         <Separator />
 
-        <Section title="Digital service opportunities" description="Needs that count towards Digital Opportunity.">
+        <Section
+          title="Digital service opportunities"
+          description="Psycray services that count. What a company already sells, or technology it already has, never counts."
+        >
           <CheckList
             items={DIGITAL_NEEDS}
             selected={draft.digitalOpportunity.types}
             onChange={(types) => set("digitalOpportunity", { ...draft.digitalOpportunity, types })}
           />
           <CreditRow
-            label="A need a source states earns"
-            value={draft.digitalOpportunity.stated}
-            onChange={(stated) => set("digitalOpportunity", { ...draft.digitalOpportunity, stated })}
+            label="A confirmed need (direct evidence) earns"
+            value={draft.digitalOpportunity.confirmed}
+            onChange={(confirmed) => set("digitalOpportunity", { ...draft.digitalOpportunity, confirmed })}
           />
           <CreditRow
-            label="A need that is only inferred earns"
-            value={draft.digitalOpportunity.inferred}
-            onChange={(inferred) => set("digitalOpportunity", { ...draft.digitalOpportunity, inferred })}
+            label="A supported opportunity (specific, backed by company information) earns"
+            value={draft.digitalOpportunity.supported}
+            onChange={(supported) => set("digitalOpportunity", { ...draft.digitalOpportunity, supported })}
+          />
+          <CreditRow
+            label="An exploratory opportunity (needs discovery) earns"
+            value={draft.digitalOpportunity.exploratory}
+            onChange={(exploratory) => set("digitalOpportunity", { ...draft.digitalOpportunity, exploratory })}
           />
         </Section>
 
@@ -180,6 +188,16 @@ export function CriteriaCard({ draft, onChange }: Props) {
             label="An undated signal counts at"
             value={draft.undatedSignalFactor}
             onChange={(v) => set("undatedSignalFactor", v)}
+          />
+          <CreditRow
+            label="A minor development (e.g. a junior hire, small partnership) counts at"
+            value={draft.minorSignalFactor}
+            onChange={(v) => set("minorSignalFactor", v)}
+          />
+          <CreditRow
+            label="A development that is inferred, not reported, counts at"
+            value={draft.inferredSignalFactor}
+            onChange={(v) => set("inferredSignalFactor", v)}
           />
         </Section>
 

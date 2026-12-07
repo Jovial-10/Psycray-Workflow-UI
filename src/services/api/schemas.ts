@@ -86,6 +86,12 @@ const icpCriterion = z.object({
   status: z.enum(["met", "partial", "not_met", "unknown", "conflicting"]).catch("unknown"),
   reason: z.string().catch(""),
   evidence: z.array(evidenceRef).catch([]),
+  weight: z.number().nullable().optional().catch(null).transform((v) => v ?? null),
+  // Engine v4 explanation fields; absent on older scores
+  classification: str.optional().transform((v) => v ?? null),
+  rule: z.string().optional().catch(undefined).transform((v) => v ?? ""),
+  attributes: z.record(z.string(), z.string()).optional().catch(undefined).transform((v) => v ?? {}),
+  missing: str.optional().transform((v) => v ?? null),
 }) satisfies z.ZodType<IcpCriterionScore>
 
 const num = z.number().nullable().catch(null)

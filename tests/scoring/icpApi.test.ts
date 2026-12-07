@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
 import { AGENT_WORKFLOW, API_WORKFLOW, ICP_WORKFLOW, nodeCode } from "../../scripts/n8n-scoring.ts"
-import { DEFAULT_ICP_CONFIG, evaluate, normalizeEvidence, type IcpConfig } from "./engine.ts"
+import { DEFAULT_ICP_CONFIG, evaluate, normalizeConfig, normalizeEvidence, type IcpConfig } from "./engine.ts"
 import { BASECAMP_SEARCH_RESULTS, basecampClassification, basecampContext } from "./fixtures.ts"
 import { modelOutput, runCodeNode } from "./n8nHarness.ts"
 
@@ -139,7 +139,8 @@ describe("persistence", () => {
 
   it("migration 003 seeds version 1 with exactly the engine's default config", () => {
     const seed = sql.match(/\$config\$([\s\S]*?)\$config\$/)![1]
-    assert.deepEqual(JSON.parse(seed), DEFAULT_ICP_CONFIG)
+    // Version 1 is stored as published (engine v3 shape); loading it gives today's default
+    assert.deepEqual(normalizeConfig(JSON.parse(seed)), DEFAULT_ICP_CONFIG)
   })
 
   it("is additive and keeps published versions immutable", () => {

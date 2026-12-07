@@ -1,0 +1,1837 @@
+{
+  "generated": "2026-12-07",
+  "note": "A = engine v3 + default ICP on evidence before this phase; B = engine v4 on the same evidence; C = engine v4 on fresh research (second pass). pass1 = first v4 run before the evidence-kind and website rules.",
+  "results": [
+    {
+      "domain": "machinesitalia.org",
+      "company": "Machines Italia",
+      "industry": "Trade and development agency (agency)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 26
+      },
+      "stored_before": {
+        "score": 15,
+        "config": "psycray-default-v4"
+      },
+      "A_v3_old": {
+        "score": 20,
+        "tier": "Needs Review",
+        "coverage": 20
+      },
+      "B_v4_old": {
+        "score": 20,
+        "tier": "Needs Review",
+        "coverage": 20
+      },
+      "C_v4_new": {
+        "score": 32,
+        "tier": "Low Fit",
+        "coverage": 75,
+        "max_possible": 57,
+        "criteria": {
+          "industry_fit": {
+            "score": 20,
+            "max": 20,
+            "status": "met",
+            "reason": "Trade and development agency: core target industry",
+            "classification": "Core industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: customer or partner portal, workflow automation. A portal could enhance B2B service delivery and customer engagement.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 0,
+            "max": 25,
+            "status": "not_met",
+            "reason": "No relevant development in the last 18 months (1 older: latest 2025-03-25)",
+            "classification": "No recent signals found"
+          },
+          "project_ownership": {
+            "score": 0,
+            "max": 10,
+            "status": "unknown",
+            "reason": "No one identified who would own a technology project",
+            "classification": null
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Project Ownership: No one identified who would own a technology project",
+          "Employee count",
+          "Revenue",
+          "Specific business problems"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity +12 (0 → 12): new evidence: \"Machines Italia connects Canadian manufacturers with top-tier Italian suppliers.\" (machinesitalia.org); \"Machines Italia actively participates in numerous activities and programs.\" (machinesitalia.org); status unknown → partial."
+          },
+          {
+            "kind": "evidence",
+            "text": "Growth Signals 0 (0 → 0): status unknown → not met."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "partnership",
+          "date": "2025-03-25",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Machines Italia partners with Xometry to boost visibility of Italian manufacturers across North America.",
+          "source": "https://machinesitalia.org/news-article/machines-italia-partners-xometry-boost-visibility-italian-manufacturers-across-north"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "customer_portal",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "A portal could enhance B2B service delivery and customer engagement.",
+          "text": "Machines Italia connects Canadian manufacturers with top-tier Italian suppliers."
+        },
+        {
+          "service": "workflow_automation",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Automation could streamline their extensive event and publication management.",
+          "text": "Machines Italia actively participates in numerous activities and programs."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 32,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "timhendersonlaw.com",
+      "company": "Law Office of Timothy Henderson",
+      "industry": "Legal services (professional_services)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 19
+      },
+      "stored_before": {
+        "score": 24,
+        "config": "psycray-default-v4"
+      },
+      "A_v3_old": {
+        "score": 25,
+        "tier": "Needs Review",
+        "coverage": 35
+      },
+      "B_v4_old": {
+        "score": 25,
+        "tier": "Needs Review",
+        "coverage": 35
+      },
+      "C_v4_new": {
+        "score": 49,
+        "tier": "Low Fit",
+        "coverage": 65,
+        "max_possible": 84,
+        "criteria": {
+          "industry_fit": {
+            "score": 10,
+            "max": 20,
+            "status": "partial",
+            "reason": "Legal services: partial fit (50%)",
+            "classification": "Partial-fit industry"
+          },
+          "company_size": {
+            "score": 15,
+            "max": 15,
+            "status": "met",
+            "reason": "11–50 employees: 10–50 employees",
+            "classification": "Preferred size"
+          },
+          "digital_opportunity": {
+            "score": 24,
+            "max": 30,
+            "status": "partial",
+            "reason": "Supported opportunity: workflow automation. Automating client intake and case management could improve efficiency and client service.",
+            "classification": "Supported opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 0,
+            "max": 25,
+            "status": "unknown",
+            "reason": "No development about this company was found",
+            "classification": null
+          },
+          "project_ownership": {
+            "score": 0,
+            "max": 10,
+            "status": "unknown",
+            "reason": "No one identified who would own a technology project",
+            "classification": null
+          }
+        },
+        "missing": [
+          "Growth Signals: No development about this company was found",
+          "Project Ownership: No one identified who would own a technology project",
+          "Exact number of employees",
+          "Recent expansions or partnerships",
+          "Revenue"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity +24 (0 → 24): new evidence: \"The firm offers 24/7 availability and free consultations.\" (https://timhendersonlaw.com/contact-us/); status unknown → partial."
+          }
+        ]
+      },
+      "growth": [],
+      "opportunities": [
+        {
+          "service": "workflow_automation",
+          "level": "supported",
+          "about": "own_operations",
+          "rationale": "Automating client intake and case management could improve efficiency and client service.",
+          "text": "The firm offers 24/7 availability and free consultations."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 49,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "pwlc.com",
+      "company": "Physicians Weight Loss Centers® of America, Inc.",
+      "industry": "Weight Loss Services (healthcare)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 19
+      },
+      "stored_before": {
+        "score": 20,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 20,
+        "tier": "Low Fit",
+        "coverage": 75
+      },
+      "B_v4_old": {
+        "score": 17,
+        "tier": "Low Fit",
+        "coverage": 75
+      },
+      "C_v4_new": {
+        "score": 29,
+        "tier": "Low Fit",
+        "coverage": 75,
+        "max_possible": 54,
+        "criteria": {
+          "industry_fit": {
+            "score": 5,
+            "max": 20,
+            "status": "partial",
+            "reason": "Weight Loss Services: partial fit (25%)",
+            "classification": "Partial-fit industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 24,
+            "max": 30,
+            "status": "partial",
+            "reason": "Supported opportunity: customer or partner portal. A customer portal could enhance the online experience for users completing quizzes and accessing recommendations.",
+            "classification": "Supported opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 0,
+            "max": 25,
+            "status": "not_met",
+            "reason": "No relevant development in the last 18 months (1 older: latest 2023-07-18)",
+            "classification": "No recent signals found"
+          },
+          "project_ownership": {
+            "score": 0,
+            "max": 10,
+            "status": "unknown",
+            "reason": "No one identified who would own a technology project",
+            "classification": null
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Project Ownership: No one identified who would own a technology project",
+          "Current headquarters location",
+          "Exact number of employees",
+          "Recent financial performance"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity +12 (12 → 24): new evidence: \"Users complete an intake/quiz to receive a guided recommendation.\" (https://www.pwlc.com/faqs/); evidence no longer found: \"Telehealth services and prescription access are available in all 50 states and powered by WellSync.\"."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "partnership",
+          "date": "2023-07-18",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "PWLC has partnered with Newregen to offer telemedicine services.",
+          "source": "https://www.globenewswire.com/news-release/2023/07/18/2705240/0/en/newregen-announces-partnership-with-physicians-weight-loss-centers-to-offer-telemedicine-services-to-online-customers.html"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "customer_portal",
+          "level": "supported",
+          "about": "own_operations",
+          "rationale": "A customer portal could enhance the online experience for users completing quizzes and accessing recommendations.",
+          "text": "Users complete an intake/quiz to receive a guided recommendation."
+        },
+        {
+          "service": "workflow_automation",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Automating the intake and recommendation process could improve efficiency.",
+          "text": "Complete a quick quiz to help us understand your lifestyle and preferences."
+        }
+      ],
+      "technology_context": [
+        "Telehealth services and prescription access are available in all 50 states and powered by WellSync."
+      ],
+      "stored_after": {
+        "score": 29,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "medicalnetworkmanagement.net",
+      "company": "Medical Network Management",
+      "industry": "Healthcare (healthcare)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 16
+      },
+      "stored_before": {
+        "score": 5,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 5,
+        "tier": "Needs Review",
+        "coverage": 20
+      },
+      "B_v4_old": {
+        "score": 5,
+        "tier": "Needs Review",
+        "coverage": 20
+      },
+      "C_v4_new": {
+        "score": 29,
+        "tier": "Low Fit",
+        "coverage": 50,
+        "max_possible": 79,
+        "criteria": {
+          "industry_fit": {
+            "score": 5,
+            "max": 20,
+            "status": "partial",
+            "reason": "Healthcare: partial fit (25%)",
+            "classification": "Partial-fit industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 24,
+            "max": 30,
+            "status": "partial",
+            "reason": "Supported opportunity: customer or partner portal, workflow automation. A customer portal could streamline appointment scheduling and service access.",
+            "classification": "Supported opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 0,
+            "max": 25,
+            "status": "unknown",
+            "reason": "No development about this company was found",
+            "classification": null
+          },
+          "project_ownership": {
+            "score": 0,
+            "max": 10,
+            "status": "unknown",
+            "reason": "No one identified who would own a technology project",
+            "classification": null
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Growth Signals: No development about this company was found",
+          "Project Ownership: No one identified who would own a technology project",
+          "Employee count",
+          "New partnerships or acquisitions",
+          "Revenue",
+          "Specific expansion plans"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity +24 (0 → 24): new evidence: \"Call to schedule appointments and services.\" (https://www.medicalnetworkmanagement.net/); \"Arranges doctor appointments within 24–48 hours.\" (https://www.medicalnetworkmanagement.net/); status unknown → partial."
+          }
+        ]
+      },
+      "growth": [],
+      "opportunities": [
+        {
+          "service": "customer_portal",
+          "level": "supported",
+          "about": "own_operations",
+          "rationale": "A customer portal could streamline appointment scheduling and service access.",
+          "text": "Call to schedule appointments and services."
+        },
+        {
+          "service": "workflow_automation",
+          "level": "supported",
+          "about": "own_operations",
+          "rationale": "Automating appointment scheduling could improve efficiency.",
+          "text": "Arranges doctor appointments within 24–48 hours."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 29,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "squarestack.com",
+      "company": "SquareStack",
+      "industry": "SaaS (saas)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 23
+      },
+      "stored_before": {
+        "score": 55,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 55,
+        "tier": "Moderate Fit",
+        "coverage": 85
+      },
+      "B_v4_old": {
+        "score": 49,
+        "tier": "Low Fit",
+        "coverage": 85
+      },
+      "C_v4_new": {
+        "score": 32,
+        "tier": "Low Fit",
+        "coverage": 75,
+        "max_possible": 57,
+        "criteria": {
+          "industry_fit": {
+            "score": 20,
+            "max": 20,
+            "status": "met",
+            "reason": "SaaS: core target industry",
+            "classification": "Core industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: system integration. Integrating various business apps into a single platform could benefit from enhanced system integration.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 0,
+            "max": 25,
+            "status": "not_met",
+            "reason": "No relevant development in the last 18 months (4 older: latest 2023-03-23)",
+            "classification": "No recent signals found"
+          },
+          "project_ownership": {
+            "score": 0,
+            "max": 10,
+            "status": "unknown",
+            "reason": "No one identified who would own a technology project",
+            "classification": null
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Project Ownership: No one identified who would own a technology project",
+          "Exact revenue figures",
+          "Specific business challenges",
+          "Total number of employees"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity -12 (24 → 12): new evidence: \"SquareStack provides SMB owners with an all-in-one dashboard to organize and access all your apps.\" (squarestack.com); evidence no longer found: \"Access enhanced analytics for many apps when you need a closer look.\"; \"SquareStack integrates all your business apps into one dashboard.\"."
+          },
+          {
+            "kind": "evidence",
+            "text": "Project Ownership -5 (5 → 0): evidence no longer found: \"SquareStack provides an all-in-one dashboard to organize and access business apps.\"; status partial → unknown."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "funding",
+          "date": "2023-03-23",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Charleston Angel Partners invested in SquareStack to support its growth.",
+          "source": "https://www.propellant.vc/news-articles/charleston-angel-partners-invests-in-squarestack"
+        },
+        {
+          "type": "leadership_change",
+          "date": "2022-08-20",
+          "about": true,
+          "significance": "minor",
+          "basis": "reported",
+          "verified": true,
+          "text": "Bill Drohan joined SquareStack to expand partnerships within trade associations.",
+          "source": "https://www.einpresswire.com/article/586977122/association-industry-veteran-bill-drohan-joins-squarestack-to-help-fast-growing-saas-business-platform-expand"
+        },
+        {
+          "type": "partnership",
+          "date": "2022-03-28",
+          "about": true,
+          "significance": "minor",
+          "basis": "reported",
+          "verified": true,
+          "text": "SquareStack announced a partnership with G2 to provide access to software reviews.",
+          "source": "https://www.einpresswire.com/article/566332680/squarestack-announces-partnership-with-g2"
+        },
+        {
+          "type": "product_launch",
+          "date": "2022-12-01",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "SquareStack launched App$Tracker to help SMBs manage app subscriptions.",
+          "source": "https://www.einpresswire.com/article/604117424/squarestack-launches-app-tracker-to-help-small-business-take-control-of-monthly-biz-app-subscriptions"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "system_integration",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Integrating various business apps into a single platform could benefit from enhanced system integration.",
+          "text": "SquareStack provides SMB owners with an all-in-one dashboard to organize and access all your apps."
+        }
+      ],
+      "technology_context": [
+        "Powered by AWS and Plaid to keep your data safe."
+      ],
+      "stored_after": {
+        "score": 32,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "italbooks.com",
+      "company": "Italbooks",
+      "industry": "Nonprofit (nonprofit)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 22
+      },
+      "stored_before": {
+        "score": 13,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 13,
+        "tier": "Needs Review",
+        "coverage": 45
+      },
+      "B_v4_old": {
+        "score": 13,
+        "tier": "Needs Review",
+        "coverage": 45
+      },
+      "C_v4_new": {
+        "score": 33,
+        "tier": "Low Fit",
+        "coverage": 75,
+        "max_possible": 58,
+        "criteria": {
+          "industry_fit": {
+            "score": 5,
+            "max": 20,
+            "status": "partial",
+            "reason": "Nonprofit: partial fit (25%)",
+            "classification": "Partial-fit industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 24,
+            "max": 30,
+            "status": "partial",
+            "reason": "Supported opportunity: customer or partner portal. A customer portal could enhance user registration and interaction with the platform.",
+            "classification": "Supported opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 3.8,
+            "max": 25,
+            "status": "partial",
+            "reason": "Verified growth: partnership (2026-06-03, minor)",
+            "classification": "Verified growth signals"
+          },
+          "project_ownership": {
+            "score": 0,
+            "max": 10,
+            "status": "unknown",
+            "reason": "No one identified who would own a technology project",
+            "classification": null
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Project Ownership: No one identified who would own a technology project",
+          "Specific details on company expansions, new facilities, investments, acquisitions, partnerships, hiring, leadership changes, or new products."
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity +24 (0 → 24): new evidence: \"Register now to showcase your publications, connect globally, and discover new opportunities.\" (italbooks.com); status unknown → partial."
+          },
+          {
+            "kind": "evidence",
+            "text": "Growth Signals -3.7 (7.5 → 3.8): new evidence: \"Involvement with the 38th Salone Internazionale del Libro di Torino.\" (https://www.italbooks.com/ita-chicago-turin-book-fair-2026/); evidence no longer found: \"ITA Chicago participated in the US Book Show 2026 and the 38th Salone Internazionale del Libro di Torino.\"."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "partnership",
+          "date": "2026-06-03",
+          "about": true,
+          "significance": "minor",
+          "basis": "reported",
+          "verified": true,
+          "text": "Involvement with the 38th Salone Internazionale del Libro di Torino.",
+          "source": "https://www.italbooks.com/ita-chicago-turin-book-fair-2026/"
+        },
+        {
+          "type": "partnership",
+          "date": "2026-06-29",
+          "about": true,
+          "significance": "minor",
+          "basis": "reported",
+          "verified": true,
+          "text": "Italbooks reports Italia’s participation at the ALA Annual Conference & Exhibition 2026.",
+          "source": "https://www.italbooks.com/italia-at-ala-annual-conference-exhibition-2026/"
+        },
+        {
+          "type": "partnership",
+          "date": "2026-11-13",
+          "about": true,
+          "significance": "minor",
+          "basis": "reported",
+          "verified": true,
+          "text": "ITA Chicago & the Publishing Desk are highlighted at ACTFL Conference & Expo 2026.",
+          "source": "https://www.italbooks.com/actfl2026/"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "customer_portal",
+          "level": "supported",
+          "about": "own_operations",
+          "rationale": "A customer portal could enhance user registration and interaction with the platform.",
+          "text": "Register now to showcase your publications, connect globally, and discover new opportunities."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 33,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "supplyhive.com",
+      "company": "SupplyHive",
+      "industry": "Supplier Management Software (saas)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 29
+      },
+      "stored_before": {
+        "score": 65,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 65,
+        "tier": "Moderate Fit",
+        "coverage": 85
+      },
+      "B_v4_old": {
+        "score": 62,
+        "tier": "Moderate Fit",
+        "coverage": 85
+      },
+      "C_v4_new": {
+        "score": 62,
+        "tier": "Moderate Fit",
+        "coverage": 85,
+        "max_possible": 77,
+        "criteria": {
+          "industry_fit": {
+            "score": 20,
+            "max": 20,
+            "status": "met",
+            "reason": "Supplier Management Software: core target industry",
+            "classification": "Core industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: system integration, workflow automation. Integrating various data sources could improve supplier insights.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 25,
+            "max": 25,
+            "status": "met",
+            "reason": "Verified growth: expansion (2026-01-07), hiring (2026-01-12)",
+            "classification": "Verified growth signals"
+          },
+          "project_ownership": {
+            "score": 5,
+            "max": 10,
+            "status": "partial",
+            "reason": "Likely (inferred): product leader",
+            "classification": "Implied owner"
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Exact revenue figures",
+          "Specific details on recent partnerships or acquisitions",
+          "Total number of employees"
+        ],
+        "change": [
+          {
+            "kind": "unchanged",
+            "text": "The research wording changed, but the scored evidence did not move any criterion."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "expansion",
+          "date": "2026-01-07",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "SupplyHive is expanding globally and hiring for enterprise roles.",
+          "source": "https://www.linkedin.com/posts/mikeanguiano_supplyhive-continues-its-global-expansion-activity-7414793052331913216-Ccm3"
+        },
+        {
+          "type": "funding",
+          "date": "2021-07-27",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "SupplyHive announced a $2 million seed round.",
+          "source": "https://www.prweb.com/releases/supplyhive-tm-announces-closing-of-2-million-seed-round-with-diverse-major-venture-capitalists-loud-capital-revolution-s-rise-of-the-rest-seed-fund-and-cleveland-avenue-848209045.html"
+        },
+        {
+          "type": "hiring",
+          "date": "2026-01-12",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "SupplyHive is hiring an Enterprise Customer Success Manager.",
+          "source": "https://www.linkedin.com/posts/ryanlakes_careers-supplyhive-activity-7416603922720677888-8R7v"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "system_integration",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Integrating various data sources could improve supplier insights.",
+          "text": "SupplyHive provides Supplier Performance Management software leveraging AI/ML/NLP."
+        },
+        {
+          "service": "workflow_automation",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Automation could enhance efficiency in supplier performance management.",
+          "text": "SupplyHive provides Supplier Performance Management software leveraging AI/ML/NLP."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 62,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "morganolson.com",
+      "company": "Morgan Olson",
+      "industry": "Manufacturing (manufacturing)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 22
+      },
+      "stored_before": {
+        "score": 58,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 58,
+        "tier": "Moderate Fit",
+        "coverage": 75
+      },
+      "B_v4_old": {
+        "score": 55,
+        "tier": "Moderate Fit",
+        "coverage": 75
+      },
+      "C_v4_new": {
+        "score": 57,
+        "tier": "Moderate Fit",
+        "coverage": 75,
+        "max_possible": 82,
+        "criteria": {
+          "industry_fit": {
+            "score": 20,
+            "max": 20,
+            "status": "met",
+            "reason": "Manufacturing: core target industry",
+            "classification": "Core industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: system integration, workflow automation. Integrating systems could streamline operations and improve service delivery.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 25,
+            "max": 25,
+            "status": "met",
+            "reason": "Verified growth: new facility (2026-03-05), partnership (2026-03-11), new product or service (2026-05-07)",
+            "classification": "Verified growth signals"
+          },
+          "project_ownership": {
+            "score": 0,
+            "max": 10,
+            "status": "unknown",
+            "reason": "No one identified who would own a technology project",
+            "classification": null
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Project Ownership: No one identified who would own a technology project",
+          "Exact revenue figures",
+          "Specific details on future product launches",
+          "Total number of employees"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Growth Signals +2.5 (22.5 → 25): new evidence: \"Morgan Olson's manufacturing facility in Pittsylvania County was sold.\" (https://virginiabusiness.com/investor-buys-morgan-olson-plant-pittsylvania-county/); \"Model 1 Commercial Vehicles expands its portfolio with Morgan Olson's Kestrel.\" (https://www.streetinsider.com/Business+Wire/Model+1+Commercial+Vehicles+Expands+Work+Truck+Portfolio+with+Morgan+Olson+Kestrel+Platform/26145702.html); \"Morgan Olson expanded into the Class 2 market with the Kestrel.\" (https://cvbnetwork.com/industry-news/morgan-olson-bridges-the-gap-with-the-kestrel-at-work-truck-week-2026/); evidence no longer found: \"Morgan Olson's expansion notes imply strengthened capabilities in upfitting, parts distribution, and fleet support.\"; \"Morgan Olson launched the Kestrel Work Truck at the 2025 Utility Expo.\"; status partial → met."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "new_facility",
+          "date": "2026-03-05",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Morgan Olson's manufacturing facility in Pittsylvania County was sold.",
+          "source": "https://virginiabusiness.com/investor-buys-morgan-olson-plant-pittsylvania-county/"
+        },
+        {
+          "type": "partnership",
+          "date": "2026-03-11",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Model 1 Commercial Vehicles expands its portfolio with Morgan Olson's Kestrel.",
+          "source": "https://www.streetinsider.com/Business+Wire/Model+1+Commercial+Vehicles+Expands+Work+Truck+Portfolio+with+Morgan+Olson+Kestrel+Platform/26145702.html"
+        },
+        {
+          "type": "product_launch",
+          "date": "2026-05-07",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Morgan Olson expanded into the Class 2 market with the Kestrel.",
+          "source": "https://cvbnetwork.com/industry-news/morgan-olson-bridges-the-gap-with-the-kestrel-at-work-truck-week-2026/"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "system_integration",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Integrating systems could streamline operations and improve service delivery.",
+          "text": "Morgan Olson collaborates with industry-leading alternative fuel powertrain chassis manufacturers."
+        },
+        {
+          "service": "workflow_automation",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Automating internal workflows could enhance operational efficiency.",
+          "text": "Morgan Olson offers customizable solutions and collaborates with industry-leading manufacturers."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 57,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "alliancecousa.com",
+      "company": "Alliance Companies, Inc.",
+      "industry": "Construction (industrial_supplier)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 23
+      },
+      "stored_before": {
+        "score": 35,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 35,
+        "tier": "Needs Review",
+        "coverage": 45
+      },
+      "B_v4_old": {
+        "score": 35,
+        "tier": "Needs Review",
+        "coverage": 45
+      },
+      "C_v4_new": {
+        "score": 48,
+        "tier": "Low Fit",
+        "coverage": 100,
+        "max_possible": 48,
+        "criteria": {
+          "industry_fit": {
+            "score": 20,
+            "max": 20,
+            "status": "met",
+            "reason": "Construction: core target industry",
+            "classification": "Core industry"
+          },
+          "company_size": {
+            "score": 10.5,
+            "max": 15,
+            "status": "partial",
+            "reason": "51–200 employees: 51–250 employees (70%)",
+            "classification": "Acceptable size"
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: internal dashboards, workflow automation. Dashboards could enhance visibility into project progress and resource allocation.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 0,
+            "max": 25,
+            "status": "not_met",
+            "reason": "No relevant development in the last 18 months (2 older: latest 2023-03-13)",
+            "classification": "No recent signals found"
+          },
+          "project_ownership": {
+            "score": 5,
+            "max": 10,
+            "status": "partial",
+            "reason": "Likely (inferred): operations leader",
+            "classification": "Implied owner"
+          }
+        },
+        "missing": [
+          "Details on any recent expansions or acquisitions",
+          "Exact revenue figures",
+          "Total number of employees"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Company Size +10.5 (0 → 10.5): new evidence: \"organization size 51-200\" (https://www.linkedin.com/company/alliance-co-); status unknown → partial."
+          },
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity +12 (0 → 12): new evidence: \"Alliance Companies, Inc. is a full-service contractor focused on drywall, rough carpentry, acoustical ceilings, and door/hardware.\" (https://alliancecousa.com/); \"Alliance Companies, Inc. is a full-service contractor focused on drywall, rough carpentry, acoustical ceilings, and door/hardware.\" (https://alliancecousa.com/); status unknown → partial."
+          },
+          {
+            "kind": "evidence",
+            "text": "Growth Signals -15 (15 → 0): evidence no longer found: \"Alliance Companies, Inc. is focusing on local expansion within the Chicago market.\"; \"The company is actively recruiting for roles such as Field Coordinator, Carpenter Foreman/Journeyman, Project Manager, and Project Estimator.\"; status partial → not met."
+          },
+          {
+            "kind": "evidence",
+            "text": "Project Ownership +5 (0 → 5): new evidence: \"Leadership team includes President/CEO Art Jimenez; CFO Brian Bartasius.\" (https://alliancecousa.com/); status unknown → partial."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "leadership_change",
+          "date": "2023-03-13",
+          "about": true,
+          "significance": "minor",
+          "basis": "reported",
+          "verified": true,
+          "text": "Nathalie Fisher was appointed as Sales/Marketing Director.",
+          "source": "https://www.linkedin.com/posts/alliance-co-_allianceco-alignedwithyou-chicago-activity-7041113393637851136-P6-o"
+        },
+        {
+          "type": "new_facility",
+          "date": "2017-08-31",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Alliance Companies, Inc. announces exciting growth and a move to a new facility this summer.",
+          "source": "https://www.linkedin.com/posts/dschremser_exciting-things-are-happening-at-alliance-activity-6308970675654717440-qcDW"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "internal_dashboards",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Dashboards could enhance visibility into project progress and resource allocation.",
+          "text": "Alliance Companies, Inc. is a full-service contractor focused on drywall, rough carpentry, acoustical ceilings, and door/hardware."
+        },
+        {
+          "service": "workflow_automation",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Automation could streamline project management and coordination across multiple construction projects.",
+          "text": "Alliance Companies, Inc. is a full-service contractor focused on drywall, rough carpentry, acoustical ceilings, and door/hardware."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 48,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "powerconstruction.net",
+      "company": "Power",
+      "industry": "Commercial Construction (professional_services)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 29
+      },
+      "stored_before": {
+        "score": 75,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 75,
+        "tier": "Moderate Fit",
+        "coverage": 85
+      },
+      "B_v4_old": {
+        "score": 69,
+        "tier": "Moderate Fit",
+        "coverage": 85
+      },
+      "C_v4_new": {
+        "score": 52,
+        "tier": "Low Fit",
+        "coverage": 85,
+        "max_possible": 67,
+        "criteria": {
+          "industry_fit": {
+            "score": 10,
+            "max": 20,
+            "status": "partial",
+            "reason": "Commercial Construction: partial fit (50%)",
+            "classification": "Partial-fit industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: system integration, workflow automation. Integrating systems could enhance efficiency in managing diverse construction projects.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 25,
+            "max": 25,
+            "status": "met",
+            "reason": "Verified growth: acquisition (as buyer) (undated), expansion (undated), operational modernisation (2026-10-06), partnership (undated)",
+            "classification": "Verified growth signals"
+          },
+          "project_ownership": {
+            "score": 5,
+            "max": 10,
+            "status": "partial",
+            "reason": "Likely (inferred): operations leader",
+            "classification": "Implied owner"
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Exact revenue figures",
+          "Specific details on future expansion plans",
+          "Total number of employees"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity -12 (24 → 12): new evidence: \"Creating the foundations for tomorrow’s technology to thrive.\" (powerconstruction.net); \"Our teams thrive in environments where the work is sophisticated, the expectations are high.\" (powerconstruction.net); evidence no longer found: \"Integrating Bridgit with HR systems to reduce manual entry.\"; \"Manual, spreadsheet-based planning limited scalability; Bridgit transformed workforce planning into a cross-organizational, real-time data process.\"."
+          },
+          {
+            "kind": "evidence",
+            "text": "Project Ownership -5 (10 → 5): new evidence: \"Our Leadership\" (powerconstruction.net); evidence no longer found: \"Diego Zengin joined Power Construction as Vice President of Technology.\"; status met → partial."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "acquisition",
+          "date": null,
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "United Insulated Structures joined Power Construction as a wholly-owned division in 2020.",
+          "source": "https://www.powerconstruction.net/news/united-insulated-structures-joins-power-construction"
+        },
+        {
+          "type": "expansion",
+          "date": null,
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Power Construction is developing a residential project in Bozeman, Montana.",
+          "source": "https://www.powerconstruction.net/news/breaking-ground-bozeman"
+        },
+        {
+          "type": "modernization",
+          "date": "2026-10-06",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Power Construction is involved in a major data center modernization project in Chicago.",
+          "source": "https://www.powerconstruction.net/careers/data-center-modernization-project-manager"
+        },
+        {
+          "type": "partnership",
+          "date": null,
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Power Construction won its first federal project through a joint venture with BlindermanPower.",
+          "source": "https://www.powerconstruction.net/news/first-federal-win"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "system_integration",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Integrating systems could enhance efficiency in managing diverse construction projects.",
+          "text": "Creating the foundations for tomorrow’s technology to thrive."
+        },
+        {
+          "service": "workflow_automation",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Automation could streamline complex project management and coordination tasks.",
+          "text": "Our teams thrive in environments where the work is sophisticated, the expectations are high."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 52,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "nvidia.com",
+      "company": "NVIDIA",
+      "industry": "Artificial Intelligence Computing (manufacturing)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 23
+      },
+      "stored_before": {
+        "score": 55,
+        "config": "legacy keyword rules"
+      },
+      "A_v3_old": null,
+      "B_v4_old": null,
+      "C_v4_new": {
+        "score": 62,
+        "tier": "Moderate Fit",
+        "coverage": 85,
+        "max_possible": 77,
+        "criteria": {
+          "industry_fit": {
+            "score": 20,
+            "max": 20,
+            "status": "met",
+            "reason": "Artificial Intelligence Computing: core target industry",
+            "classification": "Core industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: system integration. Integrating various AI and computing platforms could streamline operations.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 25,
+            "max": 25,
+            "status": "met",
+            "reason": "Verified growth: acquisition (as buyer) (2026-09-03), expansion (2026-12-01), operational modernisation (2026-11-30)",
+            "classification": "Verified growth signals"
+          },
+          "project_ownership": {
+            "score": 5,
+            "max": 10,
+            "status": "partial",
+            "reason": "Likely (inferred): technical leader",
+            "classification": "Implied owner"
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Current revenue figures",
+          "Exact headquarters locations",
+          "Total number of employees"
+        ]
+      },
+      "growth": [
+        {
+          "type": "acquisition",
+          "date": "2026-09-03",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "NVIDIA to acquire Hugging Face for $12.93 billion.",
+          "source": "https://blogs.nvidia.com/blog/nvidia-to-acquire-hugging-face/"
+        },
+        {
+          "type": "expansion",
+          "date": "2026-12-01",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "NVIDIA and partners are expanding U.S. manufacturing and infrastructure.",
+          "source": "https://nvidianews.nvidia.com/news/nvidia-and-partners-expand-us-manufacturing-create-jobs-and-invest-in-american-workers"
+        },
+        {
+          "type": "modernization",
+          "date": "2026-11-30",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "NVIDIA announces expanded national security and export controls compliance programs.",
+          "source": "https://nvidianews.nvidia.com/news/nvidia-announces-expanded-national-security-and-export-controls-compliance-programs"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "system_integration",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Integrating various AI and computing platforms could streamline operations.",
+          "text": "NVIDIA offers a wide range of products and services including cloud services, data center solutions, and gaming graphics cards."
+        }
+      ],
+      "technology_context": [
+        "NVIDIA uses GPU Computing, AI Models, Neural Rendering, Cloud Computing, Virtualization, Networking Software."
+      ],
+      "stored_after": {
+        "score": 62,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "ellystacosbartlett.com",
+      "company": "Elly's Mexican Tacos",
+      "industry": "Restaurants (retail_consumer)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 23
+      },
+      "stored_before": {
+        "score": 70,
+        "config": "legacy keyword rules"
+      },
+      "A_v3_old": null,
+      "B_v4_old": null,
+      "C_v4_new": {
+        "score": 12,
+        "tier": "Low Fit",
+        "coverage": 50,
+        "max_possible": 62,
+        "criteria": {
+          "industry_fit": {
+            "score": 0,
+            "max": 20,
+            "status": "not_met",
+            "reason": "Restaurants: not a target industry",
+            "classification": "Not a target industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: website modernisation. Improving the website could enhance customer engagement and streamline online ordering.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 0,
+            "max": 25,
+            "status": "unknown",
+            "reason": "No development about this company was found",
+            "classification": null
+          },
+          "project_ownership": {
+            "score": 0,
+            "max": 10,
+            "status": "unknown",
+            "reason": "No one identified who would own a technology project",
+            "classification": null
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Growth Signals: No development about this company was found",
+          "Project Ownership: No one identified who would own a technology project",
+          "Acquisitions",
+          "Expansion plans",
+          "Hiring",
+          "Investments",
+          "Leadership changes",
+          "New facilities",
+          "New products",
+          "Partnerships",
+          "Value proposition"
+        ]
+      },
+      "growth": [],
+      "opportunities": [
+        {
+          "service": "website_modernization",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Improving the website could enhance customer engagement and streamline online ordering.",
+          "text": "The restaurant may not have a strong online presence."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 12,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "netflix.shop",
+      "company": "Netflix, Inc.",
+      "industry": "Retail & Consumer Goods (retail_consumer)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 23
+      },
+      "stored_before": {
+        "score": 0,
+        "config": "psycray-default-v3"
+      },
+      "A_v3_old": {
+        "score": 0,
+        "tier": "Needs Review",
+        "coverage": 20
+      },
+      "B_v4_old": {
+        "score": 0,
+        "tier": "Needs Review",
+        "coverage": 20
+      },
+      "C_v4_new": {
+        "score": 42,
+        "tier": "Low Fit",
+        "coverage": 85,
+        "max_possible": 57,
+        "criteria": {
+          "industry_fit": {
+            "score": 0,
+            "max": 20,
+            "status": "not_met",
+            "reason": "Retail & Consumer Goods: not a target industry",
+            "classification": "Not a target industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: workflow automation. Automating order processing and inventory management could enhance operational efficiency.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 25,
+            "max": 25,
+            "status": "met",
+            "reason": "Verified growth: expansion (2026-05-30), new facility (2026-11-19). Organisational change: leadership change (2026-11-05)",
+            "classification": "Verified growth signals"
+          },
+          "project_ownership": {
+            "score": 5,
+            "max": 10,
+            "status": "partial",
+            "reason": "Likely (inferred): operations leader",
+            "classification": "Implied owner"
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Exact headquarters location for Netflix's merchandising operations.",
+          "Specific technologies used on the netflix.shop domain."
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity +12 (0 → 12): new evidence: \"Netflix is expanding its consumer products business through new partnerships.\" (https://finance.yahoo.com/markets/stocks/articles/netflix-inc-nflx-expands-consumer-164145122.html); status unknown → partial."
+          },
+          {
+            "kind": "evidence",
+            "text": "Growth Signals +25 (0 → 25): new evidence: \"Netflix expands consumer products with new partnerships and a strong growth outlook.\" (https://finance.yahoo.com/markets/stocks/articles/netflix-inc-nflx-expands-consumer-164145122.html); \"Netflix hired Roberto Stanichi to lead Consumer Products and Experiences.\" (https://deadline.com/2026/11/netflix-hires-mattel-veteran-roberto-stanichi-consumer-products-experiences-1237214749/); \"Netflix purchased the former Fort Monmouth site to build a production facility.\" (https://njchamber.com/news/releases/15-press-releases/1519-statement-by-tom-bracken-president-ceo-new-jersey-chamber-of-commerce-regarding-netflix); status unknown → met."
+          },
+          {
+            "kind": "evidence",
+            "text": "Project Ownership +5 (0 → 5): new evidence: \"Netflix hired Roberto Stanichi to lead Consumer Products and Experiences.\" (https://deadline.com/2026/11/netflix-hires-mattel-veteran-roberto-stanichi-consumer-products-experiences-1237214749/); status unknown → partial."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "expansion",
+          "date": "2026-05-30",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Netflix expands consumer products with new partnerships and a strong growth outlook.",
+          "source": "https://finance.yahoo.com/markets/stocks/articles/netflix-inc-nflx-expands-consumer-164145122.html"
+        },
+        {
+          "type": "leadership_change",
+          "date": "2026-11-05",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Netflix hired Roberto Stanichi to lead Consumer Products and Experiences.",
+          "source": "https://deadline.com/2026/11/netflix-hires-mattel-veteran-roberto-stanichi-consumer-products-experiences-1237214749/"
+        },
+        {
+          "type": "new_facility",
+          "date": "2026-11-19",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Netflix purchased the former Fort Monmouth site to build a production facility.",
+          "source": "https://njchamber.com/news/releases/15-press-releases/1519-statement-by-tom-bracken-president-ceo-new-jersey-chamber-of-commerce-regarding-netflix"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "workflow_automation",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Automating order processing and inventory management could enhance operational efficiency.",
+          "text": "Netflix is expanding its consumer products business through new partnerships."
+        }
+      ],
+      "technology_context": [],
+      "stored_after": {
+        "score": 42,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "zapier.com",
+      "company": "Zapier",
+      "industry": "SaaS (saas)",
+      "run": {
+        "status": "completed",
+        "error": null,
+        "seconds": 22
+      },
+      "stored_before": {
+        "score": 66,
+        "config": "psycray-default-v3"
+      },
+      "A_v3_old": {
+        "score": 75,
+        "tier": "Moderate Fit",
+        "coverage": 85
+      },
+      "B_v4_old": {
+        "score": 69,
+        "tier": "Moderate Fit",
+        "coverage": 85
+      },
+      "C_v4_new": {
+        "score": 61,
+        "tier": "Moderate Fit",
+        "coverage": 85,
+        "max_possible": 76,
+        "criteria": {
+          "industry_fit": {
+            "score": 20,
+            "max": 20,
+            "status": "met",
+            "reason": "SaaS: core target industry",
+            "classification": "Core industry"
+          },
+          "company_size": {
+            "score": 0,
+            "max": 15,
+            "status": "unknown",
+            "reason": "No employee count found",
+            "classification": null
+          },
+          "digital_opportunity": {
+            "score": 12,
+            "max": 30,
+            "status": "partial",
+            "reason": "Exploratory opportunity: workflow automation. Exploring further workflow automation could enhance internal efficiencies.",
+            "classification": "Exploratory opportunity, not a confirmed project"
+          },
+          "growth_signals": {
+            "score": 23.8,
+            "max": 25,
+            "status": "partial",
+            "reason": "Verified growth: acquisition (as buyer) (undated), partnership (2026-06-17, minor), new product or service (2026-12-01). Organisational change: leadership change (2025-10-30)",
+            "classification": "Verified growth signals"
+          },
+          "project_ownership": {
+            "score": 5,
+            "max": 10,
+            "status": "partial",
+            "reason": "Likely (inferred): technical leader",
+            "classification": "Implied owner"
+          }
+        },
+        "missing": [
+          "Company Size: No employee count found",
+          "Detected technologies",
+          "Headquarters locations"
+        ],
+        "change": [
+          {
+            "kind": "evidence",
+            "text": "Digital Opportunity -12 (24 → 12): new evidence: \"Zapier is a leading automation company offering AI-powered automation across over 10,000 apps.\" (zapier.com); evidence no longer found: \"Zapier provides no-code automation across 9,000+ apps for improved efficiency in workflows.\"."
+          },
+          {
+            "kind": "evidence",
+            "text": "Growth Signals +8.8 (15 → 23.8): new evidence: \"Zapier acquired NoCodeOps.\" (https://zapier.com/blog/categories/company-news/); \"Zapier appoints first-ever AI Transformation Officer.\" (https://www.globenewswire.com/news-release/2025/10/30/3177736/0/en/zapier-appoints-first-ever-ai-transformation-officer-to-lead-new-era-of-human-centered-business-modernization.html); \"WEX FSM announces a formal partnership with Zapier.\" (https://www.wexfsm.com/blog/wex-fsm-zapier-partnership-transforms-field-service-workflows/); \"Zapier opens public beta of Zaps built and maintained by AI agents.\" (https://www.prnewswire.com/news-releases/zapier-opens-public-beta-of-zaps-built-and-maintained-by-ai-agents-302953924.html); evidence no longer found: \"Scalestack has announced a new funding round with strategic participation from Zapier.\"."
+          },
+          {
+            "kind": "evidence",
+            "text": "Project Ownership -5 (10 → 5): new evidence: \"Zapier provides AI-powered automation across 10,000+ apps.\" (zapier.com); evidence no longer found: \"Zapier's CMO is leading AI adoption strategy.\"; status met → partial."
+          }
+        ]
+      },
+      "growth": [
+        {
+          "type": "acquisition",
+          "date": null,
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Zapier acquired NoCodeOps.",
+          "source": "https://zapier.com/blog/categories/company-news/"
+        },
+        {
+          "type": "leadership_change",
+          "date": "2025-10-30",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Zapier appoints first-ever AI Transformation Officer.",
+          "source": "https://www.globenewswire.com/news-release/2025/10/30/3177736/0/en/zapier-appoints-first-ever-ai-transformation-officer-to-lead-new-era-of-human-centered-business-modernization.html"
+        },
+        {
+          "type": "partnership",
+          "date": "2026-06-17",
+          "about": true,
+          "significance": "minor",
+          "basis": "reported",
+          "verified": true,
+          "text": "WEX FSM announces a formal partnership with Zapier.",
+          "source": "https://www.wexfsm.com/blog/wex-fsm-zapier-partnership-transforms-field-service-workflows/"
+        },
+        {
+          "type": "product_launch",
+          "date": "2026-12-01",
+          "about": true,
+          "significance": "major",
+          "basis": "reported",
+          "verified": true,
+          "text": "Zapier opens public beta of Zaps built and maintained by AI agents.",
+          "source": "https://www.prnewswire.com/news-releases/zapier-opens-public-beta-of-zaps-built-and-maintained-by-ai-agents-302953924.html"
+        }
+      ],
+      "opportunities": [
+        {
+          "service": "workflow_automation",
+          "level": "exploratory",
+          "about": "own_operations",
+          "rationale": "Exploring further workflow automation could enhance internal efficiencies.",
+          "text": "Zapier is a leading automation company offering AI-powered automation across over 10,000 apps."
+        }
+      ],
+      "technology_context": [
+        "Zapier provides AI-powered automation across 10,000+ apps."
+      ],
+      "stored_after": {
+        "score": 61,
+        "config": "psycray-default-v5"
+      }
+    },
+    {
+      "domain": "modaprivatelabel.com",
+      "company": "ItalianModa",
+      "industry": "Fashion manufacturing (manufacturing)",
+      "run": {
+        "status": "not re-run"
+      },
+      "stored_before": {
+        "score": 43,
+        "config": "psycray-default-v5"
+      },
+      "A_v3_old": {
+        "score": 43,
+        "tier": "Low Fit",
+        "coverage": 75
+      },
+      "B_v4_old": {
+        "score": 40,
+        "tier": "Low Fit",
+        "coverage": 75
+      },
+      "C_v4_new": null,
+      "growth": [
+        {
+          "type": "product_launch",
+          "date": "2026-01-12",
+          "about": true,
+          "verified": true,
+          "text": "Launch of ItalianModa.app for AI-assisted product image generation.",
+          "source": "https://it.linkedin.com/posts/italianmoda-com-srl_italianmoda-modab2b-fashiontech-activity-7416385479194996736-3X1Q"
+        },
+        {
+          "type": "product_launch",
+          "date": "2026-02-12",
+          "about": true,
+          "verified": true,
+          "text": "Introduction of MODE Explorer, an AI-powered B2B fashion marketplace.",
+          "source": "https://it.linkedin.com/posts/italianmoda-com-srl_italianmoda-modaexplorer-madeinitaly-activity-7427617151294984192-1zg5"
+        }
+      ],
+      "opportunities": [],
+      "technology_context": [],
+      "stored_after": {
+        "score": 43,
+        "config": "psycray-default-v5"
+      }
+    }
+  ],
+  "pass1": [
+    {
+      "domain": "machinesitalia.org",
+      "score": 44
+    },
+    {
+      "domain": "timhendersonlaw.com",
+      "score": 34
+    },
+    {
+      "domain": "pwlc.com",
+      "score": 29
+    },
+    {
+      "domain": "medicalnetworkmanagement.net",
+      "score": 29
+    },
+    {
+      "domain": "squarestack.com",
+      "score": 44
+    },
+    {
+      "domain": "italbooks.com",
+      "score": 48
+    },
+    {
+      "domain": "supplyhive.com",
+      "score": 74
+    },
+    {
+      "domain": "morganolson.com",
+      "score": 69
+    },
+    {
+      "domain": "alliancecousa.com",
+      "score": 57
+    },
+    {
+      "domain": "powerconstruction.net",
+      "score": 57
+    },
+    {
+      "domain": "nvidia.com",
+      "score": 62
+    },
+    {
+      "domain": "ellystacosbartlett.com",
+      "score": 24
+    },
+    {
+      "domain": "netflix.shop",
+      "score": 49
+    },
+    {
+      "domain": "zapier.com",
+      "score": 55
+    },
+    {
+      "domain": "modaprivatelabel.com",
+      "score": null
+    }
+  ]
+}

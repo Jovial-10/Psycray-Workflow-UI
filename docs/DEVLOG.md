@@ -78,6 +78,14 @@ Major changes and decisions, plus what comes next. Newest entries first.
 
 ## Log
 
+### 2026-12-07 · Scoring accuracy: growth signals, Digital Opportunity, explainability (engine v4)
+
+- **Audit first:** compared each research run's raw classifier output with the stored evidence. Nothing was lost in normalization; zero Growth scores came from a too-narrow signal vocabulary, the classifier skipping results, and a name-only search. Digital Opportunity counted product capabilities as needs ("SquareStack integrates all your business apps" → 30/30) and had no notion of an opportunity, so traditional businesses got 0/30
+- **Engine v4:** 11 growth types with significance and reported/inferred; Digital Opportunity levels confirmed 100% / supported 80% / exploratory 40%, with deterministic rules (what they sell never counts; general profile ≤ exploratory; website ideas from page text ≤ exploratory). Every criterion stores classification, rule, attributes and missing information; the scorecard shows them and per-criterion contributions on change
+- **Research:** classifier prompt rewritten (evidence kind, all results reviewed); growth search anchored on the domain, 8 results. Deployed to n8n (backups 2026-12-07, 2026-12-07b)
+- **Benchmark:** 10 stakeholder companies + 4 contrasts, two fresh research passes (the first exposed the website/own-product leaks, fixed before the second). Report: [BENCHMARK-2026-12-07.md](BENCHMARK-2026-12-07.md). Main open gaps: company size unknown for 12 of 14 (homepage-only research), industry-fit settings for healthcare/legal, no construction category
+- 142 tests pass; frontend shows the new explanations (not yet deployed to the VPS)
+
 ### 2026-11-23 · Green/red for increases and decreases
 
 - Any value shown against its previous one is now emerald with ↑ when it goes up and red with ↓ when it goes down (screen readers: "17% (down from 20)"). Shared `ChangeValue` / `ChangeText` components, so it's identical everywhere

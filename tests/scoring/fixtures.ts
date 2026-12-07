@@ -32,12 +32,24 @@ export const basecampClassification = {
   employee_count_evidence: [
     { min: 70, max: 80, evidence: "Our team of about 75 people", source: "https://basecamp.com/about" },
   ],
-  digital_needs: [
+  digital_opportunities: [
     {
-      type: "system_integration",
-      basis: "stated",
+      // Real (execution 40814): Basecamp's own product. Must never count as a need.
+      service: "system_integration",
+      level: "confirmed",
+      about: "own_offering",
+      rationale: "",
       evidence: "Bring your AI agents to Basecamp via a command line interface and API",
       source: "https://basecamp.com/agents",
+    },
+    {
+      // SYNTHETIC test evidence (not from research): a confirmed need, so the score arithmetic tests have a full criterion.
+      service: "workflow_automation",
+      level: "confirmed",
+      about: "own_operations",
+      rationale: "Support requests are triaged by hand",
+      evidence: "Support requests are triaged by hand across email and spreadsheets (synthetic)",
+      source: "https://basecamp.com",
     },
   ],
   growth_signals: [
