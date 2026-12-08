@@ -56,13 +56,14 @@ export function PreviewCard({ companies, legacyCount, record, onSelect, preview,
             <ScoreComparison
               before={preview.published}
               after={preview.draft}
-              beforeLabel="Published"
-              afterLabel="Draft"
+              beforeLabel="Active"
+              afterLabel="Your draft"
               beforeSub={publishedLabel}
+              beforeSubMono={false}
               dirty={dirty}
               causesTitle="Why the draft differs"
               idleText="Change a weight, the baseline or a criterion to see its effect here."
-              invalidText="Fix the highlighted settings to preview the draft."
+              invalidText="Fix the settings listed at the top of the page to preview your draft."
             />
             {record.icp_score !== preview.published.score && (
               <p className="text-xs text-muted-foreground">

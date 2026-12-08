@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { CircleCheck, RotateCcw, RotateCw, Save, Trash2, Undo2, X } from "lucide-react"
+import { AlertTriangle, CircleCheck, RotateCcw, RotateCw, Save, Trash2, Undo2, X } from "lucide-react"
 import { useSearchParams } from "react-router"
 import { ChangeText } from "@/components/common/ChangeValue"
 import { ConfirmDialog } from "@/components/common/ConfirmDialog"
@@ -44,6 +44,8 @@ export function IcpStudioPage() {
   const [activating, setActivating] = useState<IcpConfigVersion | null>(null)
   const [draftName, setDraftName] = useState("")
   const [savingDraft, setSavingDraft] = useState(false)
+  // Unmapped parts of an assistant proposal; publishing waits until each is mapped or left out
+  const [unmapped, setUnmapped] = useState(0)
   // Synchronous guard: a fast double click can arrive before the re-render that disables the button
   const saving = useRef(false)
 
@@ -65,7 +67,11 @@ export function IcpStudioPage() {
   const key = source ? sourceParam(source) : ""
   const editorConfig = edit && edit.key === key ? edit.config : sourceConfig
   const dirty = !!editorConfig && !!sourceConfig && !sameConfig(editorConfig, sourceConfig)
-  const errors = editorConfig ? validateConfig(editorConfig) : []
+  const configErrors = editorConfig ? validateConfig(editorConfig) : []
+  const errors =
+    unmapped > 0
+      ? [...configErrors, `The assistant couldn't match ${unmapped} part${unmapped === 1 ? "" : "s"} of your instruction to an ICP setting. Map ${unmapped === 1 ? "it" : "each one"} or leave ${unmapped === 1 ? "it" : "them"} out under “Describe your ideal customer”.`]
+      : configErrors
   const isActiveSource = source?.kind === "version" && source.id === active?.id
 
   const setEditor = (config: IcpConfig) => {
@@ -185,7 +191,7 @@ export function IcpStudioPage() {
           <p className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">Editing</span>
             {sourceVersion ? (
-              <span className="font-mono text-[13px]">{sourceVersion.label}</span>
+              <span className="font-medium">Version {sourceVersion.version}</span>
             ) : (
               <span className="font-medium">{sourceDraft!.name}</span>
             )}
@@ -196,11 +202,11 @@ export function IcpStudioPage() {
           </p>
           <p className="text-xs text-muted-foreground">
             {sourceVersion
-              ? `Version ${sourceVersion.version} · published by ${sourceVersion.published_by} · ${when(sourceVersion.published_at)}`
+              ? `${sourceVersion.label} · published by ${sourceVersion.published_by} · ${when(sourceVersion.published_at)}`
               : `Draft · saved ${when(sourceDraft!.updated_at)}${basedOn ? ` · started from version ${basedOn.version}` : ""}`}
             {!isActiveSource && (
               <>
-                {" · "}active: <span className="font-mono">{active.label}</span>
+                {" · "}the active version is {active.version}
               </>
             )}
           </p>
@@ -229,7 +235,7 @@ export function IcpStudioPage() {
             size="sm"
             onClick={() => setEditor({ ...DEFAULT_ICP_CONFIG })}
             disabled={sameConfig(editorConfig, DEFAULT_ICP_CONFIG)}
-            title="Load the original default settings into the editor (nothing is saved)"
+            title="Puts the original default settings in the editor. Nothing is saved or published."
           >
             <RotateCcw />
             Start from default
@@ -254,7 +260,7 @@ export function IcpStudioPage() {
               onClick={() => {
                 if (sourceDraft) void saveDraft(sourceDraft.name)
                 else {
-                  setDraftName(`Draft from ${sourceVersion!.label}`)
+                  setDraftName(`Draft from version ${sourceVersion!.version}`)
                   setConfirm({ kind: "name-draft" })
                 }
               }}
@@ -286,7 +292,7 @@ export function IcpStudioPage() {
               onPublished={async (v) => {
                 await icp.reload()
                 go(null)
-                setNotice({ tone: "success", text: `Published ${v.label}. New research uses it now; saved scores keep their version until you recalculate them.` })
+                setNotice({ tone: "success", text: `Published version ${v.version} and made it active. New research uses it now; saved scores keep their old version until you recalculate saved companies.` })
               }}
             />
           )}
@@ -318,7 +324,7 @@ export function IcpStudioPage() {
       {vsActive.length > 0 && (
         <div className="rounded-xl border bg-muted/30 px-4 py-3 text-sm">
           <p className="font-medium">
-            Compared with the active version (<span className="font-mono text-[13px]">{active.label}</span>)
+            Compared with the active version (version {active.version})
           </p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
             {vsActive.map((c) => (
@@ -327,18 +333,32 @@ export function IcpStudioPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-1.5 text-xs text-muted-foreground">The preview shows how this would change a saved company's score.</p>
+          <p className="mt-1.5 text-xs text-muted-foreground">The preview on the right shows what this does to a saved company's score.</p>
         </div>
       )}
 
       {(dirty || sourceDraft) && errors.length > 0 && (
-        <div role="alert" className="rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-foreground">
-          <p className="font-medium">These settings can't be published yet</p>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
-            {errors.map((e) => (
-              <li key={e}>{e}</li>
-            ))}
-          </ul>
+        <div role="alert" className="flex items-start gap-3 rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-foreground">
+          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-danger" />
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Publishing is paused: {errors.length === 1 ? "1 issue needs" : `${errors.length} issues need`} your attention</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px]">
+              {errors.map((e) => (
+                <li key={e}>{e}</li>
+              ))}
+            </ul>
+            <p className="mt-1.5 text-xs text-danger-foreground/85">Your edits are kept while you fix these.</p>
+          </div>
+          {unmapped > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0 border-danger-border bg-card text-danger-foreground hover:bg-card hover:text-danger-foreground"
+              onClick={() => document.getElementById("mapping-title")?.scrollIntoView({ behavior: "smooth", block: "center" })}
+            >
+              Fix mapping
+            </Button>
+          )}
         </div>
       )}
 
@@ -351,6 +371,7 @@ export function IcpStudioPage() {
             selectedDomain={previewRecord?.domain ?? null}
             onSelectCompany={selectCompany}
             sampleMode={apiMode === "mock"}
+            onUnmappedChange={setUnmapped}
           />
           <WeightsCard draft={editorConfig} onChange={setEditor} previewCriteria={preview?.draft?.criteria ?? null} previewName={previewName} />
           <CriteriaCard draft={editorConfig} onChange={setEditor} />
@@ -367,10 +388,10 @@ export function IcpStudioPage() {
               onSelect={selectCompany}
               preview={preview}
               dirty={vsActive.length > 0}
-              publishedLabel={active.label}
+              publishedLabel={`Version ${active.version}`}
             />
           )}
-          <RecalculateCard publishedLabel={active.label} outdated={outdated} legacy={legacy} onDone={companies.reload} />
+          <RecalculateCard publishedLabel={`version ${active.version}`} outdated={outdated} legacy={legacy} onDone={companies.reload} />
         </div>
       </div>
 
@@ -385,7 +406,7 @@ export function IcpStudioPage() {
             go(null)
             setNotice({
               tone: "success",
-              text: `Activated ${v.label}. No new version was created. Saved scores keep their version until you recalculate saved companies.`,
+              text: `Version ${v.version} is now active. No new version was created. Saved scores keep their old version until you recalculate saved companies.`,
             })
           }}
         />
@@ -395,7 +416,7 @@ export function IcpStudioPage() {
           open
           onOpenChange={(o) => !o && setConfirm(null)}
           title="Discard unsaved changes?"
-          description={`The editor goes back to ${sourceVersion ? sourceVersion.label : `the saved draft "${sourceDraft!.name}"`}.`}
+          description={`Your edits are removed and the editor goes back to ${sourceVersion ? `version ${sourceVersion.version}` : `the saved draft "${sourceDraft!.name}"`}. This can't be undone.`}
           confirmLabel="Discard changes"
           destructive
           onConfirm={clearEdit}
@@ -434,11 +455,13 @@ export function IcpStudioPage() {
           title="Save as draft"
           description="Drafts aren't active or published. You can keep editing, then publish when ready."
           confirmLabel="Save draft"
-          onConfirm={() => saveDraft(draftName)}
+          confirmDisabled={!draftName.trim()}
+          onConfirm={() => saveDraft(draftName.trim())}
         >
           <div className="space-y-1.5">
             <Label htmlFor="draft-name">Name</Label>
-            <Input id="draft-name" value={draftName} maxLength={80} onChange={(e) => setDraftName(e.target.value)} className="md:text-sm" />
+            <Input id="draft-name" value={draftName} maxLength={80} required aria-invalid={!draftName.trim() || undefined} onChange={(e) => setDraftName(e.target.value)} className="md:text-sm" />
+            {!draftName.trim() && <p className="text-xs text-muted-foreground">Give the draft a name so you can find it later.</p>}
           </div>
         </ConfirmDialog>
       )}

@@ -374,6 +374,19 @@ export const proposalSchema = z
       contradictions: strList,
       unsupported: strList,
       rejected: strList,
+      // Older servers don't send it; the panel then falls back to the rejected list
+      mapping_issues: z
+        .array(
+          z.object({
+            setting: z.string(),
+            subject: z.string(),
+            problem: z.string(),
+            field: z.enum(["criterion", "category", "need", "signal", "owner", "requirement"]).nullable(),
+            change: z.record(z.string(), z.unknown()).nullable(),
+          }),
+        )
+        .optional()
+        .catch(undefined),
       summary: z.string().catch(""),
       applied: z.array(z.unknown()).catch([]),
     }),

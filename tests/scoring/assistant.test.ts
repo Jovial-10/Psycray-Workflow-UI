@@ -6,7 +6,10 @@ import {
   assistantPrompt,
   buildProposal,
   checkInstruction,
+  mappingChoices,
   parseAssistantOutput,
+  remapChange,
+  resolveProposal,
   type ParsedOutput,
 } from "../../src/lib/scoring/icpAssistant.ts"
 import { DEFAULT_ICP_CONFIG, canonicalJson, evaluate, normalizeEvidence, scoreCompany, toSummary, validateConfig } from "./engine.ts"
@@ -173,7 +176,7 @@ describe("ambiguous, contradictory and unsupported requests", () => {
       { op: "set_industry", category: "saas", level: "core" },
     ]))
     assert.equal(p.requested.baseline, 0)
-    assert.ok(p.contradictions.some((c) => /Conflicting values for baseline/.test(c)))
+    assert.ok(p.contradictions.some((c) => /two different values for the baseline/.test(c)))
   })
 
   it("model-reported contradictions and unsupported parts are passed through for review", () => {
@@ -211,6 +214,9 @@ describe("malformed or hostile model output is never applied", () => {
     assert.deepEqual(p.applied, [{ op: "set_industry", category: "saas", level: "core" }])
     assert.deepEqual(p.requested.weights, current.weights)
     assert.equal(p.requested.version, current.version)
+    // Each rejection is also described for the user, without internal names
+    assert.equal(p.mapping_issues?.length, 5)
+    for (const i of p.mapping_issues ?? []) assert.doesNotMatch(i.problem, /set_|percent|_/)
   })
 
   it("JSON in a code fence with prose around it still parses", () => {
@@ -252,5 +258,50 @@ describe("approval and simulation", () => {
     assert.equal(sim.score, 82) // 20 + 80 × 0.78
     assert.equal(sim.change!.evidence_effect, 0)
     assert.deepEqual(scoreCompany(ev, { ...p.requested, version: "proposal" }).score, sim.score)
+  })
+})
+
+describe("mapping issues: parts of an instruction that don't map to a setting", () => {
+  // "Prioritise construction firms and make hiring count more"
+  const reply = out([
+    { op: "set_industry", category: "construction", level: "core" },
+    { op: "set_growth_signal", signal: "hiring", strength_percent: 100 },
+    { op: "set_weight", criterion: "revenue", percent: 20, interpreted: false },
+  ])
+
+  it("unknown options become re-mappable issues in plain words; nothing unknown is applied", () => {
+    const p = propose(reply)
+    assert.equal(p.applied.length, 1)
+    const [industry, weight] = p.mapping_issues ?? []
+    assert.equal(industry.setting, "Industry")
+    assert.equal(industry.subject, "construction")
+    assert.equal(industry.field, "category")
+    assert.match(industry.problem, /isn't one of the industries/)
+    assert.equal(weight.field, "criterion")
+    assert.ok(mappingChoices("category").some((c) => c.key === "manufacturing"))
+  })
+
+  it("re-mapping keeps the assistant's other details, and the proposal is rebuilt deterministically", () => {
+    const p = propose(reply)
+    const [industry, weight] = p.mapping_issues ?? []
+    const fixed = remapChange(industry, "manufacturing")
+    assert.deepEqual(fixed, { op: "set_industry", category: "manufacturing", level: "core" })
+    assert.equal(remapChange(industry, "not_a_category"), null)
+    const resolved = resolveProposal(current, p, [fixed!])
+    assert.equal(resolved.requested.industryFit.manufacturing, 1)
+    assert.equal(resolved.requested.growthSignalStrength.hiring, 1)
+    // The issues stay attached (the panel tracks which are resolved)
+    assert.equal(resolved.mapping_issues?.length, 2)
+    assert.deepEqual(resolveProposal(current, p, [fixed!]), resolved)
+    // A remapped weight goes through the same checks as any other change
+    const w = remapChange(weight, "company_size")
+    assert.deepEqual(w, { op: "set_weight", criterion: "company_size", percent: 20, interpreted: false, direction: null })
+  })
+
+  it("resolving with nothing extra reproduces the server's proposal", () => {
+    const p = propose(reply)
+    const again = resolveProposal(current, p, [])
+    assert.equal(canonicalJson(again.requested), canonicalJson(p.requested))
+    assert.deepEqual(again.changes, p.changes)
   })
 })

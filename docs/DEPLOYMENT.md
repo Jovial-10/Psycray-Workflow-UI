@@ -106,5 +106,4 @@ keeps the old one until restart), update n8n's *X-Psycray-Key* header credential
 - **No access control.** By decision there are no logins (see DEVLOG). The site is public:
   anyone with the URL can run research (spending Exa/OpenAI credits), publish ICP versions and
   recalculate scores. Recommended: Cloudflare Access in front of the site (Psycray admin).
-- The Account Briefs page is still a placeholder; briefs open from each company's page.
 - `deploy.sh` never deletes files on the server; files removed from the repo stay there harmlessly.

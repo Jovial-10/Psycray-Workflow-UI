@@ -61,10 +61,33 @@ export type AssistantChange =
   | { op: "set_countries"; countries: string[] }
   | { op: "set_requirement"; requirement: RequirementKey; enabled: boolean; value: number | null }
 
+/** A field whose value must be one of a fixed list; a wrong value can be re-mapped by the user. */
+export type MappableField = "criterion" | "category" | "need" | "signal" | "owner" | "requirement"
+
+/**
+ * Part of the instruction the assistant couldn't map onto a valid setting
+ * (e.g. an industry Psycray doesn't score). Never applied; shown to the user
+ * in plain words with a way to re-map it or leave it out.
+ */
+export interface MappingIssue {
+  /** The kind of setting, e.g. "Industry". */
+  setting: string
+  /** What the assistant tried to set, e.g. "construction" or "Company size". */
+  subject: string
+  /** Why it can't be used, in plain words. */
+  problem: string
+  /** Set when the value itself is unknown: the user can choose a supported one instead. */
+  field: MappableField | null
+  /** The change as the assistant returned it (allowed fields only), for re-mapping. */
+  change: Record<string, unknown> | null
+}
+
 export interface ParsedOutput {
   changes: AssistantChange[]
   /** Changes the model returned that were not valid, with the reason. Never applied. */
   rejected: string[]
+  /** The same rejections, described for the user. */
+  mapping_issues: MappingIssue[]
   ambiguities: string[]
   contradictions: string[]
   unsupported: string[]
@@ -86,6 +109,8 @@ export interface Proposal {
   contradictions: string[]
   unsupported: string[]
   rejected: string[]
+  /** Rejected changes, described for the user (absent in replies from older servers). */
+  mapping_issues?: MappingIssue[]
   summary: string
   /** The model's changes, as applied (for display and tests). */
   applied: AssistantChange[]
@@ -198,6 +223,110 @@ function checkChange(raw: unknown): AssistantChange | string {
   return "unknown change"
 }
 
+/** Re-mappable fields, with the setting name and supported options shown to the user. */
+const A_MAPPABLE: Partial<Record<AssistantChange["op"], { field: MappableField; setting: string; noun: string }>> = {
+  set_weight: { field: "criterion", setting: "Criterion weight", noun: "scoring criteria" },
+  set_industry: { field: "category", setting: "Industry", noun: "industries the ICP scores" },
+  set_digital_need: { field: "need", setting: "Digital opportunity", noun: "services the ICP scores" },
+  set_growth_signal: { field: "signal", setting: "Growth signal", noun: "growth signal types" },
+  set_owner_type: { field: "owner", setting: "Project owner", noun: "project owner types" },
+  set_requirement: { field: "requirement", setting: "Requirement", noun: "supported requirements" },
+}
+
+/** Supported options for a re-mappable field. */
+export function mappingChoices(field: MappableField): { key: string; label: string }[] {
+  switch (field) {
+    case "criterion": return CRITERIA.map(({ key, label }) => ({ key, label }))
+    case "category": return INDUSTRY_CATEGORIES
+    case "need": return DIGITAL_NEEDS
+    case "signal": return GROWTH_SIGNALS
+    case "owner": return OWNER_TYPES
+    case "requirement": return REQUIREMENT_LABELS.map(({ key, label }) => ({ key, label }))
+  }
+}
+
+const A_SETTING: Record<AssistantChange["op"], string> = {
+  set_weight: "Criterion weight",
+  set_baseline: "Baseline",
+  set_industry: "Industry",
+  set_size_band: "Employee range",
+  set_digital_need: "Digital opportunity",
+  set_growth_signal: "Growth signal",
+  set_growth_window: "Growth signal window",
+  set_owner_type: "Project owner",
+  set_countries: "Preferred countries",
+  set_requirement: "Requirement",
+}
+
+/** Why a change with a known option was still rejected, in plain words. */
+const A_VALUE_PROBLEM: Record<AssistantChange["op"], string> = {
+  set_weight: "The proposed weight must be a whole number from 0 to 100%.",
+  set_baseline: "The proposed baseline must be a whole number from 0 to 90.",
+  set_industry: "The proposed fit level must be core, partial, low or none.",
+  set_size_band: "The proposed employee range or its fit isn't valid.",
+  set_digital_need: "The assistant didn't say whether to include or exclude it.",
+  set_growth_signal: "The proposed signal strength must be from 0 to 100%.",
+  set_growth_window: "The growth signal window must be from 1 to 60 months.",
+  set_owner_type: "The assistant didn't say whether to include or exclude it.",
+  set_countries: "The countries weren't given as a list of names.",
+  set_requirement: "The requirement's threshold isn't valid.",
+}
+
+/** Describes a rejected change for the user. */
+function toMappingIssue(raw: unknown, reason: string): MappingIssue {
+  const c = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
+  const op = typeof c.op === "string" && c.op in ALLOWED_FIELDS ? (c.op as AssistantChange["op"]) : null
+  if (!op) {
+    return { setting: "Unsupported change", subject: typeof c.op === "string" ? c.op : "unknown", problem: "The assistant suggested a kind of change the ICP doesn't support.", field: null, change: null }
+  }
+  const change = Object.fromEntries(Object.entries(c).filter(([k]) => k === "op" || ALLOWED_FIELDS[op].includes(k)))
+  if (/unsupported fields/.test(reason)) {
+    return { setting: A_SETTING[op], subject: A_SETTING[op], problem: "The assistant's change included details that can't be set this way.", field: null, change }
+  }
+  const meta = A_MAPPABLE[op]
+  if (meta) {
+    const value = c[meta.field]
+    const known = mappingChoices(meta.field).find((o) => o.key === value)
+    if (!known) {
+      const shown = typeof value === "string" && value.trim() ? value.replace(/_/g, " ").slice(0, 60) : "(blank)"
+      return { setting: meta.setting, subject: shown, problem: `“${shown}” isn't one of the ${meta.noun}.`, field: meta.field, change }
+    }
+    return { setting: meta.setting, subject: known.label, problem: A_VALUE_PROBLEM[op], field: null, change }
+  }
+  return { setting: A_SETTING[op], subject: A_SETTING[op], problem: A_VALUE_PROBLEM[op], field: null, change }
+}
+
+/** The rejected change with the unknown value replaced by a supported option; null if it's still invalid. */
+export function remapChange(issue: MappingIssue, key: string): AssistantChange | null {
+  if (!issue.field || !issue.change) return null
+  const checked = checkChange({ ...issue.change, [issue.field]: key })
+  return typeof checked === "string" ? null : checked
+}
+
+/**
+ * The proposal again, with the user's re-mapped changes added. Deterministic:
+ * the same pure steps as the server, from the changes it already applied.
+ */
+export function resolveProposal(current: IcpConfig, proposal: Proposal, extra: AssistantChange[]): Proposal {
+  const applied = (proposal.applied as unknown[]).map(checkChange).filter((c): c is AssistantChange => typeof c !== "string")
+  const next = buildProposal(current, {
+    changes: [...applied, ...extra],
+    rejected: [],
+    mapping_issues: [],
+    ambiguities: proposal.warnings,
+    contradictions: proposal.contradictions,
+    unsupported: proposal.unsupported,
+    summary: proposal.summary,
+  })
+  return {
+    ...next,
+    warnings: [...new Set(next.warnings)],
+    contradictions: [...new Set(next.contradictions)],
+    rejected: proposal.rejected,
+    mapping_issues: proposal.mapping_issues,
+  }
+}
+
 /** Extracts the JSON object from model text and validates it. Never throws. */
 export function parseAssistantOutput(text: unknown): { ok: true; output: ParsedOutput } | { ok: false; error: string } {
   if (typeof text !== "string" || !text.trim()) return { ok: false, error: "The assistant returned an empty response." }
@@ -217,16 +346,20 @@ export function parseAssistantOutput(text: unknown): { ok: true; output: ParsedO
 
   const changes: AssistantChange[] = []
   const rejected: string[] = []
+  const mapping_issues: MappingIssue[] = []
   for (const item of r.changes.slice(0, 40)) {
     const checked = checkChange(item)
-    if (typeof checked === "string") rejected.push(checked)
-    else changes.push(checked)
+    if (typeof checked === "string") {
+      rejected.push(checked)
+      mapping_issues.push(toMappingIssue(item, checked))
+    } else changes.push(checked)
   }
   return {
     ok: true,
     output: {
       changes,
       rejected,
+      mapping_issues,
       ambiguities: texts(r.ambiguities),
       contradictions: texts(r.contradictions),
       unsupported: texts(r.unsupported),
@@ -274,6 +407,23 @@ function fieldOf(c: AssistantChange): string {
 
 const describe = (c: AssistantChange) => JSON.stringify(c)
 
+const A_LABEL = (list: { key: string; label: string }[], key: string) => list.find((x) => x.key === key)?.label ?? key
+/** A setting's name as the user knows it, e.g. "the Industry Fit weight". */
+function A_FIELD_NAME(c: AssistantChange): string {
+  switch (c.op) {
+    case "set_weight": return `the ${A_LABEL(CRITERIA, c.criterion)} weight`
+    case "set_baseline": return "the baseline"
+    case "set_industry": return `the industry ${A_LABEL(INDUSTRY_CATEGORIES, c.category)}`
+    case "set_size_band": return `employees ${c.min}${c.max === null ? "+" : `–${c.max}`}`
+    case "set_digital_need": return `the service ${A_LABEL(DIGITAL_NEEDS, c.need)}`
+    case "set_growth_signal": return `the growth signal ${A_LABEL(GROWTH_SIGNALS, c.signal)}`
+    case "set_growth_window": return "the growth signal window"
+    case "set_owner_type": return `the project owner ${A_LABEL(OWNER_TYPES, c.owner)}`
+    case "set_countries": return "preferred countries"
+    case "set_requirement": return `the requirement ${A_LABEL(REQUIREMENT_LABELS, c.requirement)}`
+  }
+}
+
 /**
  * Applies validated changes to the current draft and builds the proposal.
  * Pure and deterministic. Nothing here publishes or saves.
@@ -291,7 +441,7 @@ export function buildProposal(currentRaw: IcpConfig, parsed: ParsedOutput): Prop
   for (const [field, list] of byField) {
     if (new Set(list.map(describe)).size > 1) {
       conflicted.add(field)
-      contradictions.push(`Conflicting values for ${field.replace(":", " ")}; left unchanged so you can decide.`)
+      contradictions.push(`Your instruction gives two different values for ${A_FIELD_NAME(list[0])}; it was left unchanged so you can decide.`)
     }
   }
   const applied = uniqueChanges(parsed.changes.filter((c) => !conflicted.has(fieldOf(c))))
@@ -374,6 +524,7 @@ export function buildProposal(currentRaw: IcpConfig, parsed: ParsedOutput): Prop
     contradictions,
     unsupported: parsed.unsupported,
     rejected: parsed.rejected,
+    mapping_issues: parsed.mapping_issues,
     summary: parsed.summary,
     applied,
   }

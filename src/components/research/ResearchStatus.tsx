@@ -18,8 +18,13 @@ export function ResearchStatus({ state, onRetry }: ResearchStatusProps) {
   }
 
   if (phase === "error") {
-    return (
-      <Notice icon={XCircle} title="Something went wrong" onRetry={onRetry}>
+    return state.errorKind === "status" ? (
+      <Notice icon={XCircle} title="Lost contact with the research" onRetry={onRetry} retryLabel="Check again">
+        {error} The research may still finish on the server: it will appear in Saved Companies, or check again in a minute (saved
+        results open instantly, without new research).
+      </Notice>
+    ) : (
+      <Notice icon={XCircle} title="Research couldn't start" onRetry={onRetry}>
         {error}
       </Notice>
     )
@@ -97,11 +102,13 @@ function Notice({
   title,
   children,
   onRetry,
+  retryLabel = "Try again",
 }: {
   icon: LucideIcon
   title: string
   children: ReactNode
   onRetry: () => void
+  retryLabel?: string
 }) {
   return (
     <Card className="border-danger-border">
@@ -111,8 +118,8 @@ function Notice({
           <p className="font-medium">{title}</p>
           <p className="mt-1 text-muted-foreground">{children}</p>
         </div>
-        <Button variant="outline" size="sm" onClick={onRetry}>
-          Try again
+        <Button variant="outline" size="sm" onClick={onRetry} className="shrink-0">
+          {retryLabel}
         </Button>
       </CardContent>
     </Card>

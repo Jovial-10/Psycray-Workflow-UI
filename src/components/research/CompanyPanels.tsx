@@ -1,108 +1,25 @@
-import { ArrowRight, Calculator, ExternalLink, RefreshCw } from "lucide-react"
+import { ArrowRight, Calculator } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import type { EvidenceRef, ScoreChange } from "@/lib/scoring/icpEngine"
 import { cn } from "@/lib/utils"
+import { formatDate } from "@/lib/research"
 import type {
   CompanyFacts,
-  CompanyResearchRecord,
   IcpCriterionScore,
   IcpScoring,
   IcpTier,
 } from "@/types/research"
-import { BriefText } from "./BriefText"
 import { SideLabel } from "@/components/common/SideLabel"
 import { ChangeText, ChangeValue } from "@/components/common/ChangeValue"
 import { SIDE } from "@/lib/compare"
 import { FitBadge } from "./FitBadge"
 import { QualificationBadge } from "./QualificationBadge"
 
-interface ResearchResultProps {
-  /** True when showing previously saved research rather than a fresh run. */
-  saved: boolean
-  record: CompanyResearchRecord
-  onRefresh: () => void
-  refreshing: boolean
-  /** Re-score saved evidence (company page only). */
-  onRecalculate?: () => void
-  recalculating?: boolean
-  recalcError?: string | null
-}
-
-export function ResearchResult({
-  saved,
-  record,
-  onRefresh,
-  refreshing,
-  onRecalculate,
-  recalculating,
-  recalcError,
-}: ResearchResultProps) {
-  const facts = isParsedFacts(record.company_facts) ? record.company_facts : null
-  const synthesis = record.synthesized_research
-  const name = synthesis?.company_name || facts?.company_name || record.domain
-
-  return (
-    <div className="space-y-6">
-      {/* Header: name, domain, freshness, refresh */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight">{name}</h2>
-          <a
-            href={`https://${record.domain}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 font-mono text-[13px] text-muted-foreground hover:text-foreground hover:underline"
-          >
-            {record.domain} <ExternalLink className="size-3" />
-          </a>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {saved ? "Saved research from " : "Researched "}
-            {formatDate(record.updated_at)}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={onRefresh} disabled={refreshing}>
-          <RefreshCw className={cn(refreshing && "animate-spin")} />
-          Refresh research
-        </Button>
-      </div>
-
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
-        <CompanyProfile facts={facts} summary={synthesis?.summary} unknowns={synthesis?.unknowns ?? []} />
-        <IcpScorecard
-          score={record.icp_score}
-          tier={record.icp_tier}
-          breakdown={record.icp_breakdown}
-          scoring={record.icp_scoring}
-          onRecalculate={onRecalculate}
-          recalculating={recalculating}
-          recalcError={recalcError}
-        />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Account Brief</CardTitle>
-          <CardDescription>AI-generated from the research findings. Verify key claims against the sources.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {record.account_brief ? (
-            <BriefText text={record.account_brief} />
-          ) : (
-            <p className="text-sm text-muted-foreground">No account brief was generated for this company.</p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Sources urls={record.sources?.urls ?? []} />
-    </div>
-  )
-}
-
 /* ------------------------------------------------------------------ */
 
-function CompanyProfile({
+export function CompanyProfile({
   facts,
   summary,
   unknowns,
@@ -181,7 +98,7 @@ interface ScorecardProps {
   recalcError?: string | null
 }
 
-function IcpScorecard({ score, tier, breakdown, scoring, onRecalculate, recalculating, recalcError }: ScorecardProps) {
+export function IcpScorecard({ score, tier, breakdown, scoring, onRecalculate, recalculating, recalcError }: ScorecardProps) {
   const change = scoring?.change
   const showChange = change && change.previous_score !== null && change.reasons.length > 0
   return (
@@ -435,7 +352,7 @@ function SourceLink({ source }: { source: string }) {
   )
 }
 
-function Sources({ urls }: { urls: string[] }) {
+export function Sources({ urls }: { urls: string[] }) {
   return (
     <Card>
       <CardHeader>
@@ -467,14 +384,3 @@ function Sources({ urls }: { urls: string[] }) {
 }
 
 /* ------------------------------------------------------------------ */
-
-function isParsedFacts(facts: CompanyResearchRecord["company_facts"]): facts is CompanyFacts {
-  return !!facts && !("raw" in facts)
-}
-
-function formatDate(iso: string) {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime())
-    ? iso
-    : d.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
-}

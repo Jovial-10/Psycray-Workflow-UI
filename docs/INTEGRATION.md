@@ -146,7 +146,7 @@ items, versions), never written by the LLM. Every score is also appended to
 | `POST` | `/icp/config` | app key | `{ config, base_version_id, note, published_by? }` → 201 `{ version }`; 400 invalid (`details[]`), 409 stale base |
 | `POST` | `/icp/rescore` | app key | Rescore every saved company with the active version → `{ rescored, unchanged, up_to_date, needs_refresh[], changes[] }` |
 | `GET` | `/icp/history?domain=` | app key | Score history entries, newest first |
-| `POST` | `/icp/interpret` | app key | `{ instruction, config }` → `{ proposal }` (never saves). 400 bad instruction, 429 rate limited (10/min, 150/day), 502 model failed or returned invalid output |
+| `POST` | `/icp/interpret` | app key | `{ instruction, config }` → `{ proposal }` (never saves). `proposal.mapping_issues` describes parts of the instruction that didn't map to a setting (the app asks the user to re-map or leave out each one before applying or publishing). 400 bad instruction, 429 rate limited (10/min, 150/day), 502 model failed or returned invalid output |
 | `POST` | `/icp/archive` | app key | `{ version_id, archived }` → hide or restore a version. 400 for version 1 or the active version, 404 unknown |
 | `POST` | `/icp/activate` | app key | `{ version_id, base_active_version_id }` → make an existing version active. No new record. 400 archived, 409 stale |
 | `POST` | `/icp/draft` | app key | `{ draft_id?, name, config, based_on_version_id }` → create, update in place, or reuse an identical draft (`action`). 409 + `existing_version_id` when the settings equal a published version |

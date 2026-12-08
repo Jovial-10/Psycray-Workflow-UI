@@ -15,6 +15,7 @@ export function ConfirmDialog({
   destructive,
   onConfirm,
   children,
+  confirmDisabled,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -24,6 +25,8 @@ export function ConfirmDialog({
   destructive?: boolean
   onConfirm: () => void | Promise<void>
   children?: ReactNode
+  /** e.g. a required name is still empty */
+  confirmDisabled?: boolean
 }) {
   const [state, setState] = useState<{ pending: boolean; error: string | null }>({ pending: false, error: null })
   return (
@@ -53,7 +56,7 @@ export function ConfirmDialog({
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}
-            disabled={state.pending}
+            disabled={state.pending || confirmDisabled}
             onClick={async () => {
               setState({ pending: true, error: null })
               try {
@@ -61,7 +64,7 @@ export function ConfirmDialog({
                 setState({ pending: false, error: null })
                 onOpenChange(false)
               } catch (err) {
-                setState({ pending: false, error: err instanceof Error ? err.message : "That didn't work. Try again." })
+                setState({ pending: false, error: err instanceof Error ? err.message : "That didn't finish. Nothing was changed; try again." })
               }
             }}
           >

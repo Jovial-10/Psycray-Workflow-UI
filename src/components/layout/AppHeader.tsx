@@ -13,7 +13,7 @@ export function AppHeader() {
   const item = findNavItem(pathname)
 
   return (
-    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 md:px-6">
+    <header data-print-hide className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b bg-background px-4 md:px-6">
       <Tooltip>
         <TooltipTrigger asChild>
           <SidebarTrigger className="-ml-1.5 text-muted-foreground hover:text-foreground" />

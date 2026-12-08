@@ -257,3 +257,21 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Print: the company workspace prints as a clean report (Account Brief "Print") */
+@media print {
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-print-hide] {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  main {
+    padding: 0 !important;
+  }
+  article {
+    border: 0 !important;
+  }
+}

@@ -71,7 +71,7 @@ export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPub
       const e = err instanceof ApiError ? err : null
       setState({
         pending: false,
-        error: err instanceof Error ? err.message : "Publishing failed.",
+        error: err instanceof Error ? err.message : "Publishing didn't finish. Nothing was published; try again.",
         details: e?.details ?? [],
         conflict: e?.status === 409 && !e.existingVersionId,
         existing: e?.existingVersionId ?? null,
@@ -91,14 +91,14 @@ export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPub
         <DialogHeader>
           <DialogTitle>Publish version {nextVersion}</DialogTitle>
           <DialogDescription>
-            It becomes the active ICP for new and cached research and for recalculation. Existing scores keep the
-            version they were calculated with until you recalculate them.
+            Version {nextVersion} becomes the active ICP: new research is scored with it. Saved scores keep the version they
+            were calculated with until you recalculate saved companies.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
           <div>
-            <p className="font-medium">Changes from {active.label}</p>
+            <p className="font-medium">Changes from the active version (version {active.version})</p>
             {changes.length ? (
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">
                 {changes.map((c) => (
@@ -114,7 +114,7 @@ export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPub
 
           {errors.length > 0 && (
             <div role="alert" className="rounded-md border border-danger-border bg-danger-soft px-3 py-2 text-danger-foreground">
-              <p className="font-medium">Fix these before publishing</p>
+              <p className="font-medium">Fix these before publishing (your edits are kept)</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs">
                 {errors.map((e) => (
                   <li key={e}>{e}</li>
@@ -130,7 +130,7 @@ export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPub
               value={note}
               maxLength={500}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Why this change? e.g. Weight hiring more for Q1 outbound"
+              placeholder="Why this change? e.g. Weight hiring more for Q1 outbound. Shown in version history."
               className="min-h-20 md:text-sm"
             />
           </div>

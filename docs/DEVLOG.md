@@ -13,7 +13,7 @@ Major changes and decisions, plus what comes next. Newest entries first.
 | --- | --- |
 | **Phase** | 2.1: frontend and research dashboard |
 | **State** | ✅ **Phase 2.1a done.** All 5 cases pass end to end on real n8n |
-| **Next** | First real ICP publish (verifies the publish + bulk-rescore SQL on live), refresh the 19 legacy rows, then Account Briefs |
+| **Next** | Redeploy the ICP API workflow (mapping details), deploy the frontend to the VPS, restrict access (Cloudflare Access) |
 | **Design** | Design system and app shell done (zinc + deep indigo, Geist, light/dark). See [DESIGN.md](../DESIGN.md) |
 | **Data source** | Live n8n via `/api` (`VITE_API_MODE=mock` for mock data) |
 
@@ -50,8 +50,9 @@ Major changes and decisions, plus what comes next. Newest entries first.
 - [x] Industry: the workflow now extracts the company's own `industry`. The UI shows Industry and Serves separately
 - [ ] Refresh older companies to fill in Industry (it shows "—" until then)
 - [ ] `GET /companies/:domain`, only if the list grows past 200 rows (the company page finds its row in the list)
-- [ ] Account Briefs page: browse and open past briefs
-- [ ] Structured brief: confirmed facts vs inferences, signals with dates, source per claim
+- [x] Account Briefs: open from each company's workspace (Account Brief tab) and from a Brief shortcut on every Saved Companies row; `/briefs` redirects (log 2026-12-07)
+- [x] Brief readability: report layout, sections, copy and print; facts / inferences / unknowns kept apart under Research & Evidence
+- [ ] Structured brief from the workflow (JSON sections with a source per claim) instead of parsing the model's text
 - [x] Access control: **no logins or admin keys** (your decision, 2026-11-22). Restrict access at nginx/VPS instead (see INTEGRATION.md → Production)
 - [x] Deployed to the Psycray VPS: https://jovial-demo.psycray.com (see [DEPLOYMENT.md](DEPLOYMENT.md))
 
@@ -78,7 +79,26 @@ Major changes and decisions, plus what comes next. Newest entries first.
 
 ## Log
 
-### 2026-12-08 · ICP configuration lifecycle (open, activate, drafts)
+### 2026-12-07 · Usability, reliability and wording pass
+
+- **Mapping errors made unmissable:** when the assistant maps part of an instruction to something the ICP doesn't have (e.g. the industry "construction"), it used to be dropped with a muted grey note in internal terms (`set_industry: unknown category "construction"`). Now a red panel names the setting and the value, says why it matters, and offers **Map to…** (the supported options) or **Leave out** for each item. Applying the proposal and publishing are blocked until every item has a decision (a "Fix mapping" button jumps there); the instruction and choices are kept. Re-mapping rebuilds the proposal with the same deterministic code as the server (`resolveProposal`, 3 new tests). Ordinary warnings stay amber/neutral
+- **Shared assistant module:** rejections now carry `mapping_issues` (plain-language setting, value, problem, re-mappable field). Conflicts are described in plain words ("two different values for the baseline"). **Needs the ICP API workflow redeployed** (already regenerated in `n8n/workflows/psycray-icp-api.json`); until then the app falls back to the old list, without the Map to option
+- **Failure handling:** API requests time out after 95 s; each HTTP status has a plain message with a next step (403 access refused, 429, 502/503, 504); an HTML reply (an access sign-in page after a session expires) says to reload and sign in; unreadable replies say so. Research distinguishes "couldn't start" from "lost contact" (the run may still finish; *Check again* joins the same job instead of paying twice). The proxy's errors now end with "Try again in a minute"
+- **Fewer accidents:** *Recalculate saved companies* now asks first (how many, may go up or down, history kept); a draft needs a name; confirmation dialogs say what is lost
+- **Wording:** ICP versions are "Version 3" everywhere (the internal label is secondary); Active/Your draft in the preview; activation and publishing explain what happens to new research and saved scores; arriving from research with saved results says no new research was run (and that Refresh research is the way to update)
+- **Checked:** 168 tests; the real-company benchmark re-scored from stored evidence (new `scripts/benchmark-rescore.ts`, read-only): 14 of 14 match; direct webhook calls without or with a wrong key → 403 on all routes; in the browser (sample mode and faked failures, all writes blocked): mapping flow in light and dark, publish blocked, re-map/leave out/undo, recalculation confirm, draft name, cached notice, 403 / expired session / 502 / offline / start failure / lost status, 390px with no overflow
+
+### 2026-12-07 · Research experience: company workspace, briefs, research page
+
+- **Root cause (briefs "missing"):** nothing was missing. All 36 validated companies have a stored brief (1.7–2.7k characters) and `GET /companies` returns it. The brief was rendered at the bottom of a 3,400px company page, below the profile, the scorecard and its change details, while the Account Briefs nav item led to a placeholder page. No data, API or parsing fix was needed
+- **Navigation:** Account Briefs removed from the sidebar; its function now lives in each company's workspace and a Brief shortcut on every Saved Companies row. `/briefs` → `/companies`, `/briefs/:domain` → that company's brief tab. No stored brief was touched
+- **Company workspace** (`/companies/:domain`, tab in the URL as `?tab=brief|scorecard|evidence`): header with name, website, industry, research date, score, fit and qualification, the ICP version it was scored with (and the active one if different, with recalculate). Tabs: *Overview* (worth pursuing: strengths, weaknesses, unknowns, verdict; what Psycray could offer from the classified opportunities; who to contact; recent signals with dates and sources; why the score changed, by cause), *Account Brief*, *ICP Scorecard* (plus score history), *Research & Evidence* (profile, confirmed facts with sources, inferences with their basis, unknowns, signals, sources)
+- **Refresh runs in place:** the saved research stays on screen while it runs and is replaced only when the new one is saved; a failed or unreachable refresh shows a notice and leaves the saved research unchanged (the workflow never overwrites validated research). Opening a company never starts research: checked in the browser with all write requests blocked and recorded (0 attempted)
+- **Brief reader:** report layout (15px / 28px body, 72-character lines, section headings and a contents bar), links and bare URLs made clickable, copy and print (print hides the app chrome and keeps the company header). The parser (`src/lib/brief.ts`, 4 tests) handles the model's heading variants and drops AI lead-ins. A missing brief shows its own state with an explicit, labelled-as-paid Refresh
+- **Company Research page:** intro, input guidance, the ICP version new research is scored with, recently researched companies, recent research runs, what research produces; loading, error and empty states. A finished run opens the company's workspace; `?q=` handoffs now clear themselves so Back never re-runs (paid) research
+- 165 tests pass; checked at 1440px and 390px (no overflow), light and dark, print, missing-brief state, refresh in sample mode. Not yet deployed to the VPS
+
+### 2026-12-07 · ICP configuration lifecycle (open, activate, drafts)
 
 - **The bug:** the editor's "draft" was in-browser state tied to the active version. Loading an older version showed as unsaved changes and the only way out was Publish, which created a duplicate (live: v5 had exactly v1's settings). Drafts were lost on refresh, and the server only rejected duplicates of the active version
 - **Now:** *Open* loads a version's exact settings into the editor (nothing created); *Activate* switches the active version (no new record, `POST /icp/activate`); *Save draft* stores work in `icp_drafts` (updated in place, unique settings key, so clicks, refreshes or reopening can't duplicate); *Publish* creates a version only for new settings (identical to any version → 409 "activate that version instead"); publishing a draft removes it

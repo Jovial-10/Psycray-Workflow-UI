@@ -43,6 +43,9 @@ export function sampleInterpret(instruction: string): string {
   if (range) changes.push({ op: "set_size_band", min: Number(range[1]), max: Number(range[2]), fit_percent: 100 })
   if (/focus|priorit|prefer/i.test(t)) {
     for (const [re, category] of INDUSTRIES) if (re.test(t)) changes.push({ op: "set_industry", category, level: "core" })
+    // Like the live model sometimes does: an industry outside the vocabulary, which the app must flag for mapping
+    const outside = t.match(/\b(construction|legal|hospitality|real estate|energy)\b/i)
+    if (outside) changes.push({ op: "set_industry", category: outside[1].toLowerCase().replace(/ /g, "_"), level: "core" })
   }
   if (/\bonly\b|\bmust\b|\brequire/i.test(t)) {
     if (/u\.?s\.?[- ]?based|united states|\bus\b/i.test(t)) {

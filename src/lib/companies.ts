@@ -10,6 +10,8 @@ export interface CompanyRow {
   researchedAt: string
   /** False when the workflow could not reach the website. */
   reachable: boolean
+  /** A stored Account Brief exists (opens without new research). */
+  hasBrief: boolean
 }
 
 export function toCompanyRow(r: CompanyResearchRecord): CompanyRow {
@@ -23,6 +25,7 @@ export function toCompanyRow(r: CompanyResearchRecord): CompanyRow {
     tier: r.icp_tier,
     researchedAt: r.updated_at,
     reachable: r.status === "validated",
+    hasBrief: r.status === "validated" && !!r.account_brief?.trim(),
   }
 }
 
@@ -67,7 +70,8 @@ export function sortCompanies(rows: CompanyRow[], sort: CompanySort) {
 }
 
 /** Where a saved company's research lives. */
-export const companyPath = (domain: string) => `/companies/${encodeURIComponent(domain)}`
+export const companyPath = (domain: string, tab?: "brief" | "scorecard" | "evidence") =>
+  `/companies/${encodeURIComponent(domain)}${tab ? `?tab=${tab}` : ""}`
 
 /** Re-run research for a domain, skipping the 30-day cache. */
 export const retryPath = (domain: string) => `/research?q=${encodeURIComponent(domain)}&refresh=1`

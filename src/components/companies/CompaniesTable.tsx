@@ -1,4 +1,4 @@
-import { ChevronRight, RotateCw } from "lucide-react"
+import { ChevronRight, FileText, RotateCw } from "lucide-react"
 import { Link, useLocation } from "react-router"
 import { FitBadge } from "@/components/research/FitBadge"
 import { Badge } from "@/components/ui/badge"
@@ -90,10 +90,21 @@ export function CompaniesTable({ rows }: { rows: CompanyRow[] }) {
               </TableCell>
               <TableCell className={`${cell} pl-0 text-right`}>
                 {row.reachable ? (
-                  <ChevronRight
-                    aria-hidden
-                    className="ml-auto size-4 text-muted-foreground/60 transition-colors group-hover:text-foreground"
-                  />
+                  <span className="flex items-center justify-end gap-1">
+                    {row.hasBrief && (
+                      // Opens the saved brief directly; sits above the row's stretched link area
+                      <Button asChild variant="ghost" size="xs" className="relative z-10 text-muted-foreground">
+                        <Link to={companyPath(row.domain, "brief")} state={{ from }} aria-label={`Open the Account Brief for ${row.name}`}>
+                          <FileText />
+                          <span className="hidden @5xl:inline">Brief</span>
+                        </Link>
+                      </Button>
+                    )}
+                    <ChevronRight
+                      aria-hidden
+                      className="size-4 text-muted-foreground/60 transition-colors group-hover:text-foreground"
+                    />
+                  </span>
                 ) : (
                   // Sits above the row's stretched link area
                   <Button asChild variant="outline" size="xs" className="relative z-10">

@@ -25,22 +25,22 @@ export function ActivateDialog({
     <ConfirmDialog
       open
       onOpenChange={(o) => !o && onClose()}
-      title={`Activate ${target.label}?`}
+      title={`Make version ${target.version} active?`}
       description={
         <>
-          New research and lookups will use version {target.version}. No new version is published. Saved scores keep the
-          version they were calculated with ({active.current_scores} currently use {active.label}) until you recalculate
-          saved companies.
+          New research will be scored with version {target.version}. No new version is created. Saved scores keep the
+          version they were calculated with ({active.current_scores} currently use version {active.version}) until you
+          recalculate saved companies.
         </>
       }
-      confirmLabel={`Activate version ${target.version}`}
+      confirmLabel={`Make version ${target.version} active`}
       onConfirm={async () => {
         await api.activateIcpVersion(target.id, active.id)
         onActivated(target)
       }}
     >
       <div className="text-sm">
-        <p className="font-medium">Compared with the active version ({active.label})</p>
+        <p className="font-medium">Compared with the active version (version {active.version})</p>
         {changes.length ? (
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-muted-foreground">
             {changes.map((c) => (

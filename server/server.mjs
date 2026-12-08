@@ -87,7 +87,7 @@ export function createHandler({ distDir, n8nBase, n8nSecret, fetchImpl = fetch, 
       const timeout = err?.name === "TimeoutError"
       log(`api ${req.method} ${url.pathname} upstream ${timeout ? "timeout" : "unreachable"}`)
       return json(res, timeout ? 504 : 502, {
-        error: timeout ? "The research service took too long to respond." : "The research service couldn't be reached.",
+        error: timeout ? "The research service took too long to respond. Try again in a minute." : "The research service couldn't be reached. Try again in a minute.",
       })
     }
     res.writeHead(upstream.status, {

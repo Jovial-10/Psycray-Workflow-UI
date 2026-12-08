@@ -1,6 +1,5 @@
 import {
   Building2,
-  FileText,
   LayoutDashboard,
   Search,
   Settings,
@@ -29,23 +28,16 @@ export const navItems: NavItem[] = [
   },
   {
     title: "Company Research",
-    description: "Research a company by name or domain",
+    description: "Research a company and reopen recent research",
     path: "/research",
     icon: Search,
     section: "main",
   },
   {
     title: "Saved Companies",
-    description: "Every company in the research cache",
+    description: "Every researched company, with its brief and score",
     path: "/companies",
     icon: Building2,
-    section: "main",
-  },
-  {
-    title: "Account Briefs",
-    description: "Sales-ready briefs for validated accounts",
-    path: "/briefs",
-    icon: FileText,
     section: "main",
   },
   {

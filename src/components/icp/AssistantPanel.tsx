@@ -1,12 +1,12 @@
-import { useState } from "react"
-import { Check, PencilLine, X } from "lucide-react"
+import { useEffect, useState } from "react"
+import { AlertTriangle, Check, PencilLine, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { previewCompany } from "@/lib/icpStudio"
-import { INSTRUCTION_MAX, type Proposal } from "@/lib/scoring/icpAssistant"
+import { issuesFromRejected, previewCompany } from "@/lib/icpStudio"
+import { INSTRUCTION_MAX, mappingChoices, remapChange, resolveProposal, type AssistantChange, type Proposal } from "@/lib/scoring/icpAssistant"
 import { CRITERIA, validateConfig, type CriterionKey, type IcpConfig, type SizeBand } from "@/lib/scoring/icpEngine"
 import { totalWeight } from "@/lib/scoring/weights"
 import { cn } from "@/lib/utils"
@@ -17,6 +17,8 @@ import { SideLabel } from "@/components/common/SideLabel"
 import { ChangeText, ChangeValue } from "@/components/common/ChangeValue"
 import { SIDE } from "@/lib/compare"
 import { ScoreComparison } from "./ScoreComparison"
+import { MappingIssues } from "./MappingIssues"
+import { focusFirstUnresolved, type Resolution } from "./mapping"
 
 const EXAMPLES = [
   "Focus on SaaS companies with 10–50 employees and increase digital opportunity to 40%.",
@@ -33,6 +35,8 @@ interface Props {
   selectedDomain: string | null
   onSelectCompany: (domain: string) => void
   sampleMode: boolean
+  /** Unmapped parts of the current proposal still waiting for a decision (publishing pauses while > 0). */
+  onUnmappedChange?: (count: number) => void
 }
 
 type Status = { kind: "idle" } | { kind: "pending" } | { kind: "error"; message: string }
@@ -42,13 +46,15 @@ type Status = { kind: "idle" } | { kind: "pending" } | { kind: "error"; message:
  * changes; the user reviews, optionally edits, then applies them to the draft.
  * Publishing stays a separate step in the Studio header.
  */
-export function AssistantPanel({ draft, onApply, companies, selectedDomain, onSelectCompany, sampleMode }: Props) {
+export function AssistantPanel({ draft, onApply, companies, selectedDomain, onSelectCompany, sampleMode, onUnmappedChange }: Props) {
   const [instruction, setInstruction] = useState("")
   const [status, setStatus] = useState<Status>({ kind: "idle" })
   const [proposal, setProposal] = useState<{ basedOn: IcpConfig; data: Proposal } | null>(null)
   const [useRebalance, setUseRebalance] = useState(false)
   const [editing, setEditing] = useState(false)
   const [edits, setEdits] = useState<{ weights: Partial<Record<CriterionKey, number>>; baseline: number | null }>({ weights: {}, baseline: null })
+  // Decisions on unmapped parts of the instruction, by issue index
+  const [resolutions, setResolutions] = useState<Record<number, Resolution & { change?: AssistantChange }>>({})
 
   const tooLong = instruction.length > INSTRUCTION_MAX
 
@@ -61,6 +67,7 @@ export function AssistantPanel({ draft, onApply, companies, selectedDomain, onSe
       setUseRebalance(false)
       setEditing(false)
       setEdits({ weights: {}, baseline: null })
+      setResolutions({})
       setStatus({ kind: "idle" })
     } catch (err) {
       const message =
@@ -75,10 +82,29 @@ export function AssistantPanel({ draft, onApply, companies, selectedDomain, onSe
     setProposal(null)
     setEditing(false)
     setEdits({ weights: {}, baseline: null })
+    setResolutions({})
+  }
+
+  // Unmapped parts of the instruction, and the proposal rebuilt with the ones the user re-mapped
+  const issues = proposal ? (proposal.data.mapping_issues ?? issuesFromRejected(proposal.data.rejected)) : []
+  const unresolved = issues.filter((_, i) => !resolutions[i]).length
+  const remapped = Object.values(resolutions).flatMap((r) => (r.kind === "mapped" && r.change ? [r.change] : []))
+  const p = proposal ? (remapped.length ? resolveProposal(proposal.basedOn, proposal.data, remapped) : proposal.data) : undefined
+
+  useEffect(() => {
+    onUnmappedChange?.(unresolved)
+  }, [unresolved, onUnmappedChange])
+  useEffect(() => () => onUnmappedChange?.(0), [onUnmappedChange])
+
+  function mapIssue(i: number, key: string) {
+    const change = remapChange(issues[i], key)
+    if (!change) return
+    const label = issues[i].field ? (mappingLabel(issues[i].field!, key) ?? key) : key
+    setResolutions((r) => ({ ...r, [i]: { kind: "mapped", key, label, change } }))
+    setUseRebalance(false)
   }
 
   // The configuration that "Apply" would use: requested or rebalanced, plus manual edits
-  const p = proposal?.data
   const base = p ? (useRebalance && p.rebalance && "config" in p.rebalance ? p.rebalance.config : p.requested) : null
   const final: IcpConfig | null = base
     ? {
@@ -98,7 +124,7 @@ export function AssistantPanel({ draft, onApply, companies, selectedDomain, onSe
   const simulation = record && final && currentValid ? previewCompany(record, current, 0, final) : null
 
   return (
-    <Card>
+    <Card id="icp-assistant" className="scroll-mt-20">
       <CardHeader>
         <CardTitle>Describe your ideal customer</CardTitle>
         <CardDescription>
@@ -174,12 +200,22 @@ export function AssistantPanel({ draft, onApply, companies, selectedDomain, onSe
               </p>
             )}
 
-            <Notes title="Please confirm" items={p.warnings} />
-            <Notes title="Contradictions" items={p.contradictions} tone="warning" />
-            <Notes title="Not supported (left out)" items={p.unsupported} />
-            {p.rejected.length > 0 && (
-              <Notes title={`Ignored ${p.rejected.length} invalid suggestion${p.rejected.length === 1 ? "" : "s"} from the assistant`} items={p.rejected} />
-            )}
+            <MappingIssues
+              issues={issues}
+              resolutions={resolutions}
+              onMap={mapIssue}
+              onOmit={(i) => setResolutions((r) => ({ ...r, [i]: { kind: "omitted" } }))}
+              onUndo={(i) =>
+                setResolutions((r) => {
+                  const next = { ...r }
+                  delete next[i]
+                  return next
+                })
+              }
+            />
+            <Notes title="Check these interpretations" items={p.warnings} />
+            <Notes title="Conflicting requests (left unchanged)" items={p.contradictions} tone="warning" />
+            <Notes title="Not something the ICP can score (left out)" items={p.unsupported} tone="warning" />
 
             {/* Weights and baseline: current → proposed */}
             <table className="w-full border-separate border-spacing-x-1 border-spacing-y-0 text-sm tabular-nums">
@@ -334,10 +370,22 @@ export function AssistantPanel({ draft, onApply, companies, selectedDomain, onSe
             )}
 
             <div className="flex flex-wrap gap-2 border-t pt-4">
-              <Button size="sm" variant="outline" onClick={() => onApply(final)}>
-                <Check />
-                Apply proposal
-              </Button>
+              {unresolved > 0 ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="border-danger-border text-danger-foreground hover:bg-danger-soft hover:text-danger-foreground"
+                  onClick={() => focusFirstUnresolved(issues, resolutions)}
+                >
+                  <AlertTriangle />
+                  Fix mapping ({unresolved})
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => onApply(final)}>
+                  <Check />
+                  Apply to draft
+                </Button>
+              )}
               <Button size="sm" variant="outline" aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
                 <PencilLine />
                 {editing ? "Done editing" : "Edit proposal"}
@@ -348,7 +396,9 @@ export function AssistantPanel({ draft, onApply, companies, selectedDomain, onSe
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Apply updates your draft only. Review it, then publish when you're ready.
+              {unresolved > 0
+                ? "Applying is paused until every unmatched part of your instruction is mapped or left out."
+                : "Applying changes your draft only. Nothing is published until you click Publish."}
             </p>
           </section>
         )}
@@ -370,6 +420,9 @@ function Notes({ title, items, tone }: { title: string; items: string[]; tone?: 
     </div>
   )
 }
+
+const mappingLabel = (field: NonNullable<import("@/lib/scoring/icpAssistant").MappingIssue["field"]>, key: string) =>
+  mappingChoices(field).find((c) => c.key === key)?.label
 
 const bandText = (b: SizeBand) => `${b.min}${b.max === null ? "+" : `–${b.max}`} employees: ${Math.round(b.fraction * 100)}%`
 

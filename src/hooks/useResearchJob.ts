@@ -19,13 +19,15 @@ export interface ResearchState {
   phase: ResearchPhase
   job: ResearchJob | null
   error: string | null
+  /** "start": the request never reached the service. "status": research started, but its progress couldn't be read. */
+  errorKind: "start" | "status" | null
   startedAt: number | null
 }
 
-const initialState: ResearchState = { phase: "idle", job: null, error: null, startedAt: null }
+const initialState: ResearchState = { phase: "idle", job: null, error: null, errorKind: null, startedAt: null }
 
 function messageOf(err: unknown) {
-  return err instanceof ApiError ? err.message : "Something went wrong. Please try again."
+  return err instanceof ApiError ? err.message : "The research service couldn't be reached. Try again."
 }
 
 /** Start a research job and poll it until it reaches a final status. */
@@ -59,7 +61,7 @@ export function useResearchJob() {
         if (job.status !== "running") return
       } catch (err) {
         if (++failures >= MAX_POLL_FAILURES) {
-          if (isCurrent(myRun)) setState((s) => ({ ...s, phase: "error", error: messageOf(err) }))
+          if (isCurrent(myRun)) setState((s) => ({ ...s, phase: "error", error: messageOf(err), errorKind: "status" }))
           return
         }
       }
@@ -69,14 +71,14 @@ export function useResearchJob() {
   const start = useCallback(
     async (request: ResearchRequest) => {
       const myRun = ++runId.current
-      setState({ phase: "submitting", job: null, error: null, startedAt: Date.now() })
+      setState({ phase: "submitting", job: null, error: null, errorKind: null, startedAt: Date.now() })
       try {
         const { job_id } = await api.startResearch(request)
         if (!isCurrent(myRun)) return
         setState((s) => ({ ...s, phase: "running" }))
         await poll(job_id, myRun)
       } catch (err) {
-        if (isCurrent(myRun)) setState((s) => ({ ...s, phase: "error", error: messageOf(err) }))
+        if (isCurrent(myRun)) setState((s) => ({ ...s, phase: "error", error: messageOf(err), errorKind: s.phase === "running" ? "status" : "start" }))
       }
     },
     [poll],

@@ -150,10 +150,10 @@ Imports use the `@/` alias for `src/`, e.g. `import { api } from "@/services/api
 | Path         | Page             | Purpose (future phases)                             |
 | ------------ | ---------------- | --------------------------------------------------- |
 | `/`          | Overview         | **Built:** research bar, metrics, recent companies, activity (live data) |
-| `/research`  | Company Research | **Live:** research a name or domain, view results   |
+| `/research`  | Company Research | **Live:** research a name or domain; recent research and runs |
 | `/companies` | Saved Companies  | **Built:** search, fit-tier filter, sort; unreachable domains with Try again |
-| `/companies/:domain` | Company  | **Built:** a company's saved research (no re-run), with Refresh |
-| `/briefs`    | Account Briefs   | Read sales-ready briefs for validated accounts      |
+| `/companies/:domain` | Company  | **Built:** workspace tabs Overview / Account Brief / ICP Scorecard / Research & Evidence (no re-run); Refresh in place |
+| `/briefs`    | (redirect)       | Old links: → `/companies`; `/briefs/:domain` → the company's brief tab |
 | `/icp`       | ICP Studio       | Weights, baseline, criteria, requirements, versions |
 | `/settings`  | Settings         | Backend connection and scoring reference            |
 | `*`          | Not Found        | Fallback for unknown URLs                           |

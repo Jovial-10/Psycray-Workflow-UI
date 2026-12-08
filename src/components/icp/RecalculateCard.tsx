@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Calculator } from "lucide-react"
 import { Link } from "react-router"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/common/ConfirmDialog"
 import { ChangeValue } from "@/components/common/ChangeValue"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { companyPath } from "@/lib/companies"
@@ -21,6 +22,7 @@ interface Props {
 /** Rescore every saved company with the published version, from saved evidence. */
 export function RecalculateCard({ publishedLabel, outdated, legacy, onDone }: Props) {
   const [state, setState] = useState<{ status: "idle" | "running" | "done" | "error"; summary?: RescoreAllSummary; error?: string }>({ status: "idle" })
+  const [confirming, setConfirming] = useState(false)
 
   async function run() {
     if (state.status === "running") return
@@ -30,7 +32,7 @@ export function RecalculateCard({ publishedLabel, outdated, legacy, onDone }: Pr
       setState({ status: "done", summary })
       onDone()
     } catch (err) {
-      setState({ status: "error", error: err instanceof Error ? err.message : "Recalculation failed." })
+      setState({ status: "error", error: err instanceof Error ? err.message : "Recalculation didn't finish. Saved scores that weren't reached are unchanged; try again." })
     }
   }
 
@@ -40,16 +42,16 @@ export function RecalculateCard({ publishedLabel, outdated, legacy, onDone }: Pr
       <CardHeader>
         <CardTitle>Recalculate saved companies</CardTitle>
         <CardDescription>
-          Applies the published version (<span className="font-mono text-xs">{publishedLabel}</span>), not your draft, to
-          saved evidence. No new research, no AI calls.
+          Re-scores saved companies with the active ICP ({publishedLabel}) from their saved research. Your unpublished draft
+          isn't used, and no new research is run, so it costs nothing.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm tabular-nums">
-          {outdated === 0 ? "Every saved score already uses this version." : `${outdated} saved ${outdated === 1 ? "score uses" : "scores use"} an older version.`}
-          {legacy > 0 && <span className="text-muted-foreground"> {legacy} need a research refresh first.</span>}
+          {outdated === 0 ? "Every saved score already uses the active version." : `${outdated} saved ${outdated === 1 ? "score was" : "scores were"} calculated with another version.`}
+          {legacy > 0 && <span className="text-muted-foreground"> {legacy} older {legacy === 1 ? "company needs" : "companies need"} a research refresh before {legacy === 1 ? "it" : "they"} can be re-scored.</span>}
         </p>
-        <Button variant="outline" size="sm" onClick={run} disabled={state.status === "running"}>
+        <Button variant="outline" size="sm" onClick={() => setConfirming(true)} disabled={state.status === "running"}>
           <Calculator className={state.status === "running" ? "animate-pulse" : undefined} />
           {state.status === "running" ? "Recalculating…" : "Recalculate saved companies"}
         </Button>
@@ -62,7 +64,8 @@ export function RecalculateCard({ publishedLabel, outdated, legacy, onDone }: Pr
         {s && (
           <div role="status" className="space-y-2 rounded-md border bg-muted/40 px-3 py-2.5 text-xs">
             <p className="tabular-nums">
-              Rescored {s.rescored} · {s.changes.length} changed · {s.unchanged} unchanged · {s.up_to_date} already current
+              Re-scored {s.rescored} {s.rescored === 1 ? "company" : "companies"}: {s.changes.length} changed, {s.unchanged} unchanged.
+              {s.up_to_date > 0 && ` ${s.up_to_date} already used the active version.`}
             </p>
             {s.changes.length > 0 && (
               <ul className="space-y-0.5 tabular-nums">
@@ -89,6 +92,16 @@ export function RecalculateCard({ publishedLabel, outdated, legacy, onDone }: Pr
           </div>
         )}
       </CardContent>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={outdated > 0 ? `Re-score ${outdated} saved ${outdated === 1 ? "company" : "companies"}?` : "Recalculate saved companies?"}
+        description={`Their scores are recalculated with the active ICP (${publishedLabel}) and may go up or down. Each company keeps its previous score in its score history. No new research is run.`}
+        confirmLabel="Recalculate scores"
+        onConfirm={() => {
+          void run()
+        }}
+      />
     </Card>
   )
 }

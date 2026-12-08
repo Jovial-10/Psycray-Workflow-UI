@@ -139,14 +139,14 @@ export function VersionsSheet({ versions, drafts, activeId, editing, onOpen, onA
                   return (
                     <li key={v.id} className="space-y-2 p-4">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[13px]">{v.label}</span>
+                        <span className="text-sm font-medium">Version {v.version}</span>
                         {isActive && <Badge variant="success">Active</Badge>}
                         {v.version === 1 && <Badge variant="neutral">Original default</Badge>}
                         {v.archived_at && <Badge variant="neutral">Archived</Badge>}
                         {isEditing({ kind: "version", id: v.id }) && <Badge variant="neutral">Open in editor</Badge>}
                       </div>
                       <p className="text-xs text-muted-foreground">
-                        Version {v.version} · published by {v.published_by} · {when(v.published_at)}
+                        <span className="font-mono">{v.label}</span> · published by {v.published_by} · {when(v.published_at)}
                       </p>
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {v.current_scores > 0
