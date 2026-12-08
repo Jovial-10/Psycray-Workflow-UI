@@ -19,6 +19,12 @@ interface Props {
   onPublished: (version: IcpConfigVersion) => void
   /** Reload published versions after a conflict. */
   onReload: () => void
+  /** The saved draft being published, removed once it becomes a version. */
+  draftId?: number | null
+  /** Button label, e.g. "Publish new version". */
+  label?: string
+  /** The server found identical settings in an existing version: activate it instead. */
+  onActivateExisting: (versionId: number) => void
 }
 
 /** Review the change, add a note and publish a new immutable version. */
@@ -32,31 +38,32 @@ function rememberedName(): string {
   }
 }
 
-export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPublished, onReload }: Props) {
+export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPublished, onReload, draftId, label = "Publish", onActivateExisting }: Props) {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState("")
   // Attribution only (shown in version history); remembered on this browser for convenience
   const [name, setName] = useState(rememberedName)
-  const [state, setState] = useState<{ pending: boolean; error: string | null; details: string[]; conflict: boolean }>({
+  const [state, setState] = useState<{ pending: boolean; error: string | null; details: string[]; conflict: boolean; existing: number | null }>({
     pending: false,
     error: null,
     details: [],
     conflict: false,
+    existing: null,
   })
   const changes = describeConfigChanges(active.config, draft)
   const blocked = !dirty || errors.length > 0
 
   async function publish() {
     if (blocked || state.pending) return
-    setState({ pending: true, error: null, details: [], conflict: false })
+    setState({ pending: true, error: null, details: [], conflict: false, existing: null })
     try {
       try {
         localStorage.setItem(NAME_KEY, name.trim())
       } catch {
         // Storage unavailable: the name just isn't remembered
       }
-      const version = await api.publishIcpConfig({ config: draft, baseVersionId: active.id, note, publishedBy: name })
-      setState({ pending: false, error: null, details: [], conflict: false })
+      const version = await api.publishIcpConfig({ config: draft, baseVersionId: active.id, note, publishedBy: name, draftId })
+      setState({ pending: false, error: null, details: [], conflict: false, existing: null })
       setNote("")
       setOpen(false)
       onPublished(version)
@@ -66,7 +73,8 @@ export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPub
         pending: false,
         error: err instanceof Error ? err.message : "Publishing failed.",
         details: e?.details ?? [],
-        conflict: e?.status === 409,
+        conflict: e?.status === 409 && !e.existingVersionId,
+        existing: e?.existingVersionId ?? null,
       })
     }
   }
@@ -76,7 +84,7 @@ export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPub
       <DialogTrigger asChild>
         <Button size="sm" disabled={!dirty}>
           <Upload />
-          Publish
+          {label}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
@@ -153,6 +161,19 @@ export function PublishDialog({ active, nextVersion, draft, errors, dirty, onPub
               {state.conflict && (
                 <Button variant="outline" size="xs" className="mt-2" onClick={onReload}>
                   Load the newer version
+                </Button>
+              )}
+              {state.existing !== null && (
+                <Button
+                  variant="outline"
+                  size="xs"
+                  className="mt-2"
+                  onClick={() => {
+                    setOpen(false)
+                    onActivateExisting(state.existing!)
+                  }}
+                >
+                  Activate that version instead
                 </Button>
               )}
             </div>

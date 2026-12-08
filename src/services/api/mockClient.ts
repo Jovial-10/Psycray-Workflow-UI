@@ -1,5 +1,6 @@
 import {
   DEFAULT_ICP_CONFIG,
+  canonicalJson,
   ICP_ALGORITHM_VERSION,
   describeConfigChanges,
   evaluate,
@@ -13,7 +14,7 @@ import { buildProposal, checkInstruction, parseAssistantOutput } from "@/lib/sco
 import { mockCompanies } from "@/mocks/companies"
 import { sampleInterpret } from "@/mocks/sampleInterpreter"
 import { ago } from "@/mocks/time"
-import type { CompanyResearchRecord, IcpConfigVersion, ScoreHistoryEntry } from "@/types/research"
+import type { CompanyResearchRecord, IcpConfigVersion, IcpDraft, ScoreHistoryEntry } from "@/types/research"
 import { parseStoredBreakdown } from "./schemas"
 import { mockResearchJobs } from "@/mocks/researchJobs"
 import type { ResearchJob, ResearchJobStatus } from "@/types/research"
@@ -85,8 +86,20 @@ const mockVersions: IcpConfigVersion[] = [
     published_by: "system",
     published_at: ago(21),
     archived_at: null,
+    current_scores: 0,
+    score_refs: 0,
   },
 ]
+const mockDrafts: IcpDraft[] = []
+let nextDraftId = 1
+/** Same settings = same key (the version label is ignored), as on the server. */
+const settingsKey = (c: IcpConfig) => canonicalJson({ ...normalizeConfig(c), version: "" })
+/** How many saved and historical scores use a version (deletion is only safe at 0). */
+function scoreUse(v: IcpConfigVersion) {
+  const current = mockCompanies.filter((c) => c.icp_scoring?.config_version === v.label).length
+  const history = [...mockHistory.values()].flat().filter((e) => e.config_version === v.label).length
+  return { current_scores: current, score_refs: current + history }
+}
 let activeVersionId = 1
 const mockHistory = new Map<string, ScoreHistoryEntry[]>()
 const active = () => mockVersions.find((v) => v.id === activeVersionId)!
@@ -184,13 +197,76 @@ export const mockResearchApi: ResearchApi = {
   async getIcpConfig() {
     return delay({
       profile: { slug: "psycray-default", name: "Psycray default ICP", active_version_id: activeVersionId },
-      versions: [...mockVersions].sort((a, b) => b.version - a.version),
+      versions: [...mockVersions].sort((a, b) => b.version - a.version).map((v) => ({ ...v, ...scoreUse(v) })),
+      drafts: [...mockDrafts].sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
     })
   },
 
-  async publishIcpConfig({ config, baseVersionId, note, publishedBy }) {
+  async activateIcpVersion(versionId, baseActiveId) {
+    const v = mockVersions.find((x) => x.id === versionId)
+    if (!v) throw new ApiError("That version does not exist.", 404)
+    if (v.archived_at) throw new ApiError("That version is archived. Restore it before activating it.", 400)
+    if (activeVersionId === versionId) return delay(undefined)
+    if (baseActiveId !== activeVersionId) throw new ApiError("The active version changed while you were working. Reload, then try again.", 409)
+    activeVersionId = versionId
+    await delay(undefined)
+  },
+
+  async saveIcpDraft({ draftId, name, config, basedOnVersionId }) {
+    if (draftId !== null && !mockDrafts.some((d) => d.id === draftId)) throw new ApiError("That draft no longer exists.", 404)
+    const next = normalizeConfig({ ...config, version: "draft" })
+    const key = settingsKey(next)
+    const version = mockVersions.find((v) => settingsKey(v.config) === key)
+    if (version) {
+      throw new ApiError(`These settings are identical to ${version.label} (version ${version.version}). Nothing to save; activate or open that version instead.`, 409, [], version.id)
+    }
+    const twin = mockDrafts.find((d) => settingsKey(d.config) === key && d.id !== draftId)
+    if (twin) return delay({ draft: twin, action: "reuse" as const, errors: [] })
+    const now = new Date().toISOString()
+    const fields = { name: name.trim().slice(0, 80) || "Draft", config: next, based_on_version_id: basedOnVersionId }
+    if (draftId !== null) {
+      const i = mockDrafts.findIndex((d) => d.id === draftId)
+      mockDrafts[i] = { ...mockDrafts[i], ...fields, updated_at: now }
+      return delay({ draft: mockDrafts[i], action: "update" as const, errors: validateConfig(next) })
+    }
+    const draft: IcpDraft = { id: nextDraftId++, ...fields, created_at: now, updated_at: now }
+    mockDrafts.push(draft)
+    return delay({ draft, action: "create" as const, errors: validateConfig(next) })
+  },
+
+  async deleteIcpDraft(draftId) {
+    const i = mockDrafts.findIndex((d) => d.id === draftId)
+    if (i === -1) throw new ApiError("That draft no longer exists.", 404)
+    mockDrafts.splice(i, 1)
+    await delay(undefined)
+  },
+
+  async deleteIcpVersion(versionId) {
+    const i = mockVersions.findIndex((x) => x.id === versionId)
+    if (i === -1) throw new ApiError("That version does not exist.", 404)
+    const v = mockVersions[i]
+    if (v.version === 1) throw new ApiError("The original version (version 1) cannot be deleted.", 400)
+    if (v.id === activeVersionId) throw new ApiError("The active version cannot be deleted. Activate another version first.", 400)
+    const { score_refs } = scoreUse(v)
+    if (score_refs > 0) throw new ApiError(`${v.label} is used by ${score_refs} saved or historical score${score_refs === 1 ? "" : "s"}, so it can only be archived.`, 409)
+    mockVersions.splice(i, 1)
+    await delay(undefined)
+  },
+
+  async publishIcpConfig({ config, baseVersionId, note, publishedBy, draftId }) {
     if (baseVersionId !== activeVersionId) {
-      throw new ApiError("Someone published a newer version while you were editing. Reload to see it, then reapply your changes.", 409)
+      throw new ApiError("Someone activated or published another version while you were editing. Reload to see it, then reapply your changes.", 409)
+    }
+    const same = mockVersions.find((v) => settingsKey(v.config) === settingsKey(config))
+    if (same) {
+      throw new ApiError(
+        same.id === activeVersionId
+          ? "Nothing changed: this matches the active version."
+          : `These settings are identical to ${same.label} (version ${same.version}). Activate that version instead of publishing a copy.`,
+        409,
+        [],
+        same.id,
+      )
     }
     const version = Math.max(...mockVersions.map((v) => v.version)) + 1
     const next = normalizeConfig({ ...config, version: `psycray-default-v${version}` })
@@ -208,9 +284,15 @@ export const mockResearchApi: ResearchApi = {
       published_by: publishedBy.trim().slice(0, 60) || "Psycray team",
       published_at: new Date().toISOString(),
       archived_at: null,
+      current_scores: 0,
+      score_refs: 0,
     }
     mockVersions.push(row)
     activeVersionId = row.id
+    if (draftId != null) {
+      const i = mockDrafts.findIndex((d) => d.id === draftId)
+      if (i !== -1) mockDrafts.splice(i, 1)
+    }
     return delay(row)
   },
 

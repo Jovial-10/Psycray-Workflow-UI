@@ -222,8 +222,13 @@ describe("POST /icp/archive", () => {
   })
 
   it("never deletes a version, and version 1 is also guarded in the database", () => {
+    // Deletion exists (unused custom versions only); both the query and the trigger refuse the rest
     const wf = readFileSync(ICP_WORKFLOW, "utf8")
-    assert.doesNotMatch(wf, /DELETE FROM icp_config_versions/)
+    assert.match(wf, /WHERE id IN \(SELECT id FROM target WHERE version > 1 AND NOT is_active AND refs = 0\)/)
+    const trigger = readFileSync(new URL("../../n8n/sql/006_icp_drafts_and_activation.sql", import.meta.url), "utf8")
+    assert.match(trigger, /cannot be deleted/)
+    assert.match(trigger, /used by saved scores; archive it instead/)
+    assert.match(trigger, /RAISE EXCEPTION 'Published ICP versions are immutable/)
     const sql = readFileSync(new URL("../../n8n/sql/005_icp_archive_and_assistant.sql", import.meta.url), "utf8")
     assert.match(sql, /cannot be archived/)
     assert.doesNotMatch(sql, /DROP TABLE|DROP COLUMN|DELETE FROM|TRUNCATE/i)

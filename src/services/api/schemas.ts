@@ -287,12 +287,34 @@ const icpConfigVersion = z.object({
   published_by: z.string(),
   published_at: z.string(),
   archived_at: str.optional().transform((v) => v ?? null),
+  current_scores: z.number().catch(0),
+  score_refs: z.number().catch(0),
 })
+
+const icpDraft = z.object({
+  id: z.number(),
+  name: z.string(),
+  config: z.unknown().transform(normalizeConfig),
+  based_on_version_id: num,
+  created_at: z.string(),
+  updated_at: z.string(),
+})
+
+/** Reply to `POST /api/icp/draft`. */
+export const draftSavedSchema = z.object({
+  draft: icpDraft,
+  action: z.enum(["create", "update", "reuse"]).catch("create"),
+  errors: strList,
+})
+
+/** Replies with no payload the client needs (activate, delete). */
+export const okSchema = z.object({}).passthrough()
 
 /** Reply to `GET /api/icp/config`. */
 export const icpConfigStateSchema = z.object({
   profile: z.object({ slug: z.string(), name: z.string(), active_version_id: z.number() }),
   versions: z.array(icpConfigVersion),
+  drafts: z.array(icpDraft).catch([]),
 }) satisfies z.ZodType<IcpConfigState>
 
 /** Reply to `POST /api/icp/config`. */

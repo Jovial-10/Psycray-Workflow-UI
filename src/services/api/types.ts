@@ -4,6 +4,7 @@ import type {
   CompanyList,
   IcpConfigState,
   IcpConfigVersion,
+  IcpDraft,
   RescoreAllSummary,
   ScoreHistoryEntry,
   RescoreResponse,
@@ -45,7 +46,22 @@ export interface ResearchApi {
    * 409 when `baseVersionId` is no longer the active version.
    * `publishedBy` is optional attribution, not authentication.
    */
-  publishIcpConfig(input: { config: IcpConfig; baseVersionId: number; note: string; publishedBy: string }): Promise<IcpConfigVersion>
+  publishIcpConfig(input: { config: IcpConfig; baseVersionId: number; note: string; publishedBy: string; draftId?: number | null }): Promise<IcpConfigVersion>
+
+  /** Makes an existing published version active. Creates nothing. 409 when `baseActiveId` is stale. */
+  activateIcpVersion(versionId: number, baseActiveId: number): Promise<void>
+
+  /**
+   * Saves work in progress: creates a draft, updates `draftId` in place, or
+   * returns an existing draft with identical settings (never a duplicate).
+   * 409 + existingVersionId when the settings equal a published version.
+   */
+  saveIcpDraft(input: { draftId: number | null; name: string; config: IcpConfig; basedOnVersionId: number | null }): Promise<{ draft: IcpDraft; action: "create" | "update" | "reuse"; errors: string[] }>
+
+  deleteIcpDraft(draftId: number): Promise<void>
+
+  /** Deletes an unused custom version. 409 when scores use it (archive instead); 400 for version 1 or the active version. */
+  deleteIcpVersion(versionId: number): Promise<void>
 
   /** Rescores every saved company with the active version, from saved evidence. */
   rescoreAll(): Promise<RescoreAllSummary>
@@ -69,11 +85,14 @@ export class ApiError extends Error {
   readonly status: number
   /** Extra reasons from the server, e.g. every validation error. */
   readonly details: string[]
+  /** An existing version the request duplicates (activate it instead). */
+  readonly existingVersionId: number | null
 
-  constructor(message: string, status: number, details: string[] = []) {
+  constructor(message: string, status: number, details: string[] = [], existingVersionId: number | null = null) {
     super(message)
     this.name = "ApiError"
     this.status = status
     this.details = details
+    this.existingVersionId = existingVersionId
   }
 }

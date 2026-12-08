@@ -148,6 +148,10 @@ items, versions), never written by the LLM. Every score is also appended to
 | `GET` | `/icp/history?domain=` | app key | Score history entries, newest first |
 | `POST` | `/icp/interpret` | app key | `{ instruction, config }` → `{ proposal }` (never saves). 400 bad instruction, 429 rate limited (10/min, 150/day), 502 model failed or returned invalid output |
 | `POST` | `/icp/archive` | app key | `{ version_id, archived }` → hide or restore a version. 400 for version 1 or the active version, 404 unknown |
+| `POST` | `/icp/activate` | app key | `{ version_id, base_active_version_id }` → make an existing version active. No new record. 400 archived, 409 stale |
+| `POST` | `/icp/draft` | app key | `{ draft_id?, name, config, based_on_version_id }` → create, update in place, or reuse an identical draft (`action`). 409 + `existing_version_id` when the settings equal a published version |
+| `POST` | `/icp/draft/delete` | app key | `{ draft_id }` |
+| `POST` | `/icp/version/delete` | app key | `{ version_id }` → only unused custom versions. 409 when scores use it (archive instead); 400 for version 1 or the active version |
 
 **No logins or admin keys** (decided 2026-11-22; migration 004 removed the
 `icp_admins` table). Anyone who can reach the app can publish and recalculate;
@@ -172,7 +176,7 @@ Agent** workflow is not modified. v2 is imported as a separate workflow.
 
 | # | Step | Where |
 | - | ---- | ----- |
-| 1 | Run [`n8n/sql/001_research_jobs.sql`](../n8n/sql/001_research_jobs.sql) [`002`](../n8n/sql/002_icp_score_history.sql), [`003`](../n8n/sql/003_icp_profiles.sql), [`004`](../n8n/sql/004_remove_admin_keys.sql) and [`005`](../n8n/sql/005_icp_archive_and_assistant.sql) | Neon SQL editor |
+| 1 | Run [`n8n/sql/001_research_jobs.sql`](../n8n/sql/001_research_jobs.sql) [`002`](../n8n/sql/002_icp_score_history.sql), [`003`](../n8n/sql/003_icp_profiles.sql), [`004`](../n8n/sql/004_remove_admin_keys.sql), [`005`](../n8n/sql/005_icp_archive_and_assistant.sql) and [`006`](../n8n/sql/006_icp_drafts_and_activation.sql) | Neon SQL editor |
 | 2 | Create a **Header Auth** credential: name `X-Psycray-Key`, value a long random secret (e.g. `openssl rand -hex 32`) | n8n → Credentials |
 | 3 | Import [`psycray-research-api.json`](../n8n/workflows/psycray-research-api.json) | n8n → Import from File |
 | 4 | Import [`psycray-research-agent-v2.json`](../n8n/workflows/psycray-research-agent-v2.json) | n8n → Import from File |

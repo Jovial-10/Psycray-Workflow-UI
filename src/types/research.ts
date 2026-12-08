@@ -297,6 +297,20 @@ export interface IcpConfigVersion {
   published_at: string
   /** Set when the version is archived: hidden from the list and not loadable, but kept for the scores that used it. */
   archived_at: string | null
+  /** Saved companies whose current score uses this version. */
+  current_scores: number
+  /** All score records (current + history) that reference it. 0 = safe to delete. */
+  score_refs: number
+}
+
+/** An unpublished, editable configuration (icp_drafts). Updated in place; never duplicated. */
+export interface IcpDraft {
+  id: number
+  name: string
+  config: IcpConfig
+  based_on_version_id: number | null
+  created_at: string
+  updated_at: string
 }
 
 /** Reply to `GET /api/icp/config`. */
@@ -304,6 +318,8 @@ export interface IcpConfigState {
   profile: { slug: string; name: string; active_version_id: number }
   /** Newest first. */
   versions: IcpConfigVersion[]
+  /** Saved drafts, most recently edited first. */
+  drafts: IcpDraft[]
 }
 
 /** Reply to `POST /api/icp/rescore`. */

@@ -53,3 +53,14 @@ export function previewCompany(
 }
 
 export const pct = (fraction: number) => `${Math.round(fraction * 100)}%`
+
+/** What the ICP Studio editor has open: a published version or a saved draft. */
+export type EditorSource = { kind: "version"; id: number } | { kind: "draft"; id: number }
+
+/** URL form: "v5" or "d2". */
+export const sourceParam = (s: EditorSource) => `${s.kind === "version" ? "v" : "d"}${s.id}`
+
+export function parseSourceParam(value: string | null): EditorSource | null {
+  const m = value?.match(/^([vd])(\d+)$/)
+  return m ? { kind: m[1] === "v" ? "version" : "draft", id: Number(m[2]) } : null
+}

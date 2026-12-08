@@ -12,18 +12,21 @@ export function useIcpConfig() {
   const [state, setState] = useState<State>({ status: "loading" })
   const latest = useRef(0)
 
-  const load = useCallback(() => {
+  /** Resolves once the new state is in place, so callers can navigate to something that was just created. */
+  const load = useCallback((): Promise<void> => {
     const id = ++latest.current
-    api.getIcpConfig().then(
-      (config) => id === latest.current && setState({ status: "ready", config }),
-      (err: unknown) =>
-        id === latest.current &&
-        setState({ status: "error", error: err instanceof Error ? err.message : "The ICP configuration couldn't load." }),
+    return api.getIcpConfig().then(
+      (config) => {
+        if (id === latest.current) setState({ status: "ready", config })
+      },
+      (err: unknown) => {
+        if (id === latest.current) setState({ status: "error", error: err instanceof Error ? err.message : "The ICP configuration couldn't load." })
+      },
     )
   }, [])
 
   useEffect(() => {
-    load()
+    void load()
   }, [load])
 
   return { ...state, reload: load }

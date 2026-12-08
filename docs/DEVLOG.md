@@ -78,6 +78,15 @@ Major changes and decisions, plus what comes next. Newest entries first.
 
 ## Log
 
+### 2026-12-08 · ICP configuration lifecycle (open, activate, drafts)
+
+- **The bug:** the editor's "draft" was in-browser state tied to the active version. Loading an older version showed as unsaved changes and the only way out was Publish, which created a duplicate (live: v5 had exactly v1's settings). Drafts were lost on refresh, and the server only rejected duplicates of the active version
+- **Now:** *Open* loads a version's exact settings into the editor (nothing created); *Activate* switches the active version (no new record, `POST /icp/activate`); *Save draft* stores work in `icp_drafts` (updated in place, unique settings key, so clicks, refreshes or reopening can't duplicate); *Publish* creates a version only for new settings (identical to any version → 409 "activate that version instead"); publishing a draft removes it
+- **Contextual actions:** clean version → Activate / Close; unsaved edits → Discard / Save as draft / Publish new version; draft → Save changes / Publish / Delete draft. Confirmation before discarding, switching with unsaved edits, deleting, archiving. "Compared with the active version" summary; activation explains that saved scores keep their version until recalculated
+- **Deletion:** drafts freely; published versions only when unused (not v1, not active, no current or historical score), enforced by the API and a database trigger; otherwise archive. Live: all five versions are referenced, so archive-only
+- **State:** what's open is in the URL (`?edit=v3` / `?edit=d2`), unsaved edits survive a refresh (sessionStorage), drafts live in Neon. Fixed a race found in testing (navigating to a new draft before the list reloaded)
+- Migration 006, ICP API redeployed; `scripts/run-migration.ts` and `scripts/backup-n8n.mjs` now live in the repo. 161 tests pass; browser-tested in sample mode. Live checks were read-only (write endpoints are not used as production checks)
+
 ### 2026-12-07 · Scoring accuracy: growth signals, Digital Opportunity, explainability (engine v4)
 
 - **Audit first:** compared each research run's raw classifier output with the stored evidence. Nothing was lost in normalization; zero Growth scores came from a too-narrow signal vocabulary, the classifier skipping results, and a name-only search. Digital Opportunity counted product capabilities as needs ("SquareStack integrates all your business apps" → 30/30) and had no notion of an opportunity, so traditional businesses got 0/30

@@ -29,6 +29,7 @@ export const GENERATED_NODES: [string, string, () => string][] = [
   [API_WORKFLOW, "Recalculate Score", () => rescoreNodeCode()],
   [ICP_WORKFLOW, "Rescore Saved Companies", () => rescoreAllNodeCode()],
   [ICP_WORKFLOW, "Validate ICP Config", () => validateConfigNodeCode()],
+  [ICP_WORKFLOW, "Prepare Draft", () => prepareDraftNodeCode()],
   [ICP_WORKFLOW, "Prepare Instruction", () => prepareInstructionNodeCode()],
   [ICP_WORKFLOW, "Build Proposal", () => buildProposalNodeCode()],
 ]
@@ -224,28 +225,46 @@ return [{ json: { config, config_id: configId, updates, summary } }];
 }
 
 /** ICP API · "Validate ICP Config": server-side check before a version is published. */
+/** Settings key shared by publish and draft checks: the fingerprint of the normalised config, label excluded. */
+const SETTINGS_KEY = `
+function settingsKey(raw) {
+  return fingerprint({ ...normalizeConfig(raw), version: '' });
+}`
+
 export function validateConfigNodeCode(): string {
   return `${BANNER}
 ${engineJs()}
 
 // ── n8n glue ──────────────────────────────────────────────────────────
+${SETTINGS_KEY}
 const current = $input.first().json;
 const body = $('Publish ICP Request').first().json.body || {};
-const fail = (http_status, error, details) => [{ json: { http_status, error, details: details || [] } }];
+const fail = (http_status, error, details, extra) => [{ json: { http_status, error, details: details || [], ...(extra || {}) } }];
 
 if (!body.config || typeof body.config !== 'object') return fail(400, 'Send the configuration to publish.');
 if (Number(body.base_version_id) !== Number(current.active_version_id)) {
-  return fail(409, 'Someone published a newer version while you were editing. Reload to see it, then reapply your changes.');
+  return fail(409, 'Someone activated or published another version while you were editing. Reload to see it, then reapply your changes.');
 }
 const nextVersion = Number(current.max_version) + 1;
 const config = normalizeConfig({ ...body.config, version: current.slug + '-v' + nextVersion });
 const errors = validateConfig(config);
 if (errors.length) return fail(400, 'The configuration is not valid.', errors);
 
-const before = normalizeConfig(current.active_config);
-const changes = describeConfigChanges(before, config);
-if (changes.length === 0) return fail(400, 'Nothing changed: this matches the published version.');
+// Never publish a duplicate: identical settings already exist as a version
+const key = settingsKey(config);
+const known = Array.isArray(current.versions) && current.versions.length
+  ? current.versions
+  : [{ id: current.active_version_id, version: current.max_version, label: 'the active version', config: current.active_config }];
+const same = known.find((v) => settingsKey(v.config) === key);
+if (same) {
+  const isActive = Number(same.id) === Number(current.active_version_id);
+  return fail(409, isActive
+    ? 'Nothing changed: this matches the active version.'
+    : 'These settings are identical to ' + same.label + ' (version ' + same.version + '). Activate that version instead of publishing a copy.',
+    [], { existing_version_id: Number(same.id), existing_label: same.label });
+}
 
+const before = normalizeConfig(current.active_config);
 return [{
   json: {
     http_status: 201,
@@ -254,9 +273,57 @@ return [{
     label: config.version,
     config,
     note: String(body.note || '').slice(0, 500),
-    change_summary: changes,
+    change_summary: describeConfigChanges(before, config),
     // Attribution only: there are no logins
     published_by: String(body.published_by || '').trim().slice(0, 60) || 'Psycray team',
+    draft_id: Number.isInteger(Number(body.draft_id)) && Number(body.draft_id) > 0 ? Number(body.draft_id) : null,
+  },
+}];
+`
+}
+
+/** ICP API · "Prepare Draft": saves work in progress without publishing; never duplicates. */
+export function prepareDraftNodeCode(): string {
+  return `${BANNER}
+${engineJs()}
+
+// ── n8n glue ──────────────────────────────────────────────────────────
+${SETTINGS_KEY}
+const state = $input.first().json;
+const body = $('Save Draft Request').first().json.body || {};
+const fail = (http_status, error, extra) => [{ json: { http_status, error, ...(extra || {}) } }];
+
+if (!body.config || typeof body.config !== 'object') return fail(400, 'Send the draft settings.');
+const draftId = Number.isInteger(Number(body.draft_id)) && Number(body.draft_id) > 0 ? Number(body.draft_id) : null;
+const drafts = Array.isArray(state.drafts) ? state.drafts : [];
+const versions = Array.isArray(state.versions) ? state.versions : [];
+if (draftId && !drafts.some((d) => Number(d.id) === draftId)) return fail(404, 'That draft no longer exists.');
+
+const config = normalizeConfig({ ...body.config, version: 'draft' });
+const key = settingsKey(config);
+
+// A draft identical to a published version adds nothing: point to the version instead
+const version = versions.find((v) => settingsKey(v.config) === key);
+if (version) {
+  return fail(409, 'These settings are identical to ' + version.label + ' (version ' + version.version + '). Nothing to save; activate or open that version instead.',
+    { existing_version_id: Number(version.id), existing_label: version.label });
+}
+// Another draft already holds these settings: reuse it instead of creating a duplicate
+const twin = drafts.find((d) => d.config_key === key && Number(d.id) !== draftId);
+if (twin) return [{ json: { http_status: 200, reuse_draft_id: Number(twin.id), action: 'reuse' } }];
+
+const based = Number(body.based_on_version_id);
+return [{
+  json: {
+    http_status: 200,
+    action: draftId ? 'update' : 'create',
+    draft_id: draftId,
+    profile_id: state.profile_id,
+    name: String(body.name || '').trim().slice(0, 80) || 'Draft',
+    config,
+    config_key: key,
+    based_on_version_id: versions.some((v) => Number(v.id) === based) ? based : null,
+    errors: validateConfig(config),
   },
 }];
 `

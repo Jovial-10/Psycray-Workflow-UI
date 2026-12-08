@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react"
-import { CircleCheck, RotateCcw, RotateCw, Undo2 } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { CircleCheck, RotateCcw, RotateCw, Save, Trash2, Undo2, X } from "lucide-react"
 import { useSearchParams } from "react-router"
+import { ChangeText } from "@/components/common/ChangeValue"
+import { ConfirmDialog } from "@/components/common/ConfirmDialog"
 import { EmptyState } from "@/components/common/EmptyState"
+import { ActivateDialog } from "@/components/icp/ActivateDialog"
 import { AssistantPanel } from "@/components/icp/AssistantPanel"
 import { CriteriaCard } from "@/components/icp/CriteriaCard"
 import { PreviewCard } from "@/components/icp/PreviewCard"
@@ -11,37 +14,89 @@ import { RequirementsCard } from "@/components/icp/RequirementsCard"
 import { VersionsSheet } from "@/components/icp/VersionsSheet"
 import { WeightsCard } from "@/components/icp/WeightsCard"
 import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCompanies } from "@/hooks/useCompanies"
 import { useIcpConfig } from "@/hooks/useIcpConfig"
-import { hasEvidence, previewCompany, sameConfig } from "@/lib/icpStudio"
-import { DEFAULT_ICP_CONFIG, ICP_ALGORITHM_VERSION, validateConfig, type IcpConfig } from "@/lib/scoring/icpEngine"
-import { apiMode } from "@/services/api"
+import { hasEvidence, parseSourceParam, previewCompany, sameConfig, sourceParam, type EditorSource } from "@/lib/icpStudio"
+import { DEFAULT_ICP_CONFIG, ICP_ALGORITHM_VERSION, describeConfigChanges, normalizeConfig, validateConfig, type IcpConfig } from "@/lib/scoring/icpEngine"
+import { cn } from "@/lib/utils"
+import { api, ApiError, apiMode } from "@/services/api"
 import type { IcpConfigVersion } from "@/types/research"
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
 
 /**
- * ICP Studio: edit a draft of the ICP, preview it on a saved company, publish
- * it as a new immutable version, and recalculate saved companies.
+ * ICP Studio. The editor has one source open at a time: a published version
+ * (immutable) or a saved draft (editable in place). Unsaved edits are
+ * compared with that source, survive a refresh (sessionStorage), and are
+ * never published or saved without an explicit action.
  */
 export function IcpStudioPage() {
   const icp = useIcpConfig()
   const companies = useCompanies()
   const [params, setParams] = useSearchParams()
-  const [published, setPublished] = useState<IcpConfigVersion | null>(null)
+  const [edit, setEdit] = useState<{ key: string; config: IcpConfig } | null>(readStoredEdit)
+  const [notice, setNotice] = useState<Notice | null>(null)
+  const [confirm, setConfirm] = useState<PendingConfirm | null>(null)
+  const [activating, setActivating] = useState<IcpConfigVersion | null>(null)
+  const [draftName, setDraftName] = useState("")
+  const [savingDraft, setSavingDraft] = useState(false)
+  // Synchronous guard: a fast double click can arrive before the re-render that disables the button
+  const saving = useRef(false)
 
-  const active = icp.status === "ready" ? icp.config.versions.find((v) => v.id === icp.config.profile.active_version_id) ?? null : null
-  // The draft starts from the active version; `base` is the version it was based on
-  const [draftState, setDraftState] = useState<{ base: number; config: IcpConfig } | null>(null)
-  const draft = draftState && active && draftState.base === active.id ? draftState.config : active?.config ?? null
-  const setDraft = (config: IcpConfig) => active && setDraftState({ base: active.id, config })
+  const ready = icp.status === "ready" ? icp.config : null
+  const active = ready?.versions.find((v) => v.id === ready.profile.active_version_id) ?? null
 
-  const dirty = !!draft && !!active && !sameConfig(draft, active.config)
-  const errors = draft ? validateConfig(draft) : []
+  // What the editor has open: ?edit=v3 / ?edit=d2, else the active version
+  const requested = parseSourceParam(params.get("edit"))
+  const source: EditorSource | null = !ready || !active
+    ? null
+    : requested?.kind === "version" && ready.versions.some((v) => v.id === requested.id && !v.archived_at)
+      ? requested
+      : requested?.kind === "draft" && ready.drafts.some((d) => d.id === requested.id)
+        ? requested
+        : { kind: "version", id: active.id }
+  const sourceVersion = source?.kind === "version" ? ready!.versions.find((v) => v.id === source.id)! : null
+  const sourceDraft = source?.kind === "draft" ? ready!.drafts.find((d) => d.id === source.id)! : null
+  const sourceConfig = sourceVersion?.config ?? sourceDraft?.config ?? null
+  const key = source ? sourceParam(source) : ""
+  const editorConfig = edit && edit.key === key ? edit.config : sourceConfig
+  const dirty = !!editorConfig && !!sourceConfig && !sameConfig(editorConfig, sourceConfig)
+  const errors = editorConfig ? validateConfig(editorConfig) : []
+  const isActiveSource = source?.kind === "version" && source.id === active?.id
 
-  // Keep unsaved work from vanishing on reload or tab close
+  const setEditor = (config: IcpConfig) => {
+    if (!sourceConfig) return
+    const next = { key, config: { ...config, version: sourceConfig.version } }
+    setEdit(next)
+    storeEdit(next)
+  }
+  const clearEdit = () => {
+    setEdit(null)
+    storeEdit(null)
+  }
+  const go = (next: EditorSource | null) => {
+    clearEdit()
+    setParams(
+      (p) => {
+        const out = new URLSearchParams(p)
+        if (next) out.set("edit", sourceParam(next))
+        else out.delete("edit")
+        return out
+      },
+      { replace: true },
+    )
+  }
+  // Opening something else would drop unsaved edits: ask first
+  const openSource = (next: EditorSource | null) => {
+    if (dirty) setConfirm({ kind: "switch", next })
+    else go(next)
+  }
+
+  // Keep unsaved work from vanishing on tab close
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => e.preventDefault()
@@ -55,7 +110,7 @@ export function IcpStudioPage() {
   const selectedDomain = params.get("company")
   const previewRecord = withEvidence.find((r) => r.domain === selectedDomain) ?? withEvidence[0] ?? null
   // Cheap (one engine run per side), so it is recomputed on every edit
-  const preview = previewRecord && active && draft ? previewCompany(previewRecord, active.config, active.id, draft) : null
+  const preview = previewRecord && active && editorConfig ? previewCompany(previewRecord, active.config, active.id, editorConfig) : null
   const selectCompany = (domain: string) =>
     setParams(
       (p) => {
@@ -68,6 +123,37 @@ export function IcpStudioPage() {
   const outdated = active
     ? withEvidence.filter((r) => r.icp_scoring?.config_version !== active.label || r.icp_scoring?.algorithm_version !== ICP_ALGORITHM_VERSION).length
     : 0
+
+  async function saveDraft(name: string) {
+    if (!editorConfig || saving.current) return
+    saving.current = true
+    setSavingDraft(true)
+    try {
+      const { draft, action } = await api.saveIcpDraft({
+        draftId: sourceDraft?.id ?? null,
+        name: sourceDraft ? sourceDraft.name : name,
+        config: editorConfig,
+        basedOnVersionId: sourceDraft ? sourceDraft.based_on_version_id : (sourceVersion?.id ?? null),
+      })
+      await icp.reload()
+      go({ kind: "draft", id: draft.id })
+      setNotice(
+        action === "reuse"
+          ? { tone: "info", text: `The draft "${draft.name}" already has exactly these settings, so it was opened instead of saving a copy.` }
+          : { tone: "success", text: action === "update" ? `Saved changes to "${draft.name}".` : `Saved as draft "${draft.name}". It isn't published or active.` },
+      )
+    } catch (err) {
+      const e = err instanceof ApiError ? err : null
+      setNotice({
+        tone: "error",
+        text: err instanceof Error ? err.message : "The draft couldn't be saved.",
+        openVersionId: e?.existingVersionId ?? undefined,
+      })
+    } finally {
+      saving.current = false
+      setSavingDraft(false)
+    }
+  }
 
   if (icp.status === "error") {
     return (
@@ -85,70 +171,169 @@ export function IcpStudioPage() {
     )
   }
 
-  if (!active || !draft || icp.status !== "ready") return <StudioSkeleton />
+  if (!ready || !active || !source || !editorConfig || !sourceConfig) return <StudioSkeleton />
 
-  const nextVersion = Math.max(...icp.config.versions.map((v) => v.version)) + 1
-  const matching = icp.config.versions.find((v) => sameConfig(v.config, draft))?.id ?? null
+  const nextVersion = Math.max(...ready.versions.map((v) => v.version)) + 1
   const previewName = previewRecord?.synthesized_research?.company_name || previewRecord?.domain || null
+  const vsActive = sameConfig(editorConfig, active.config) ? [] : describeConfigChanges(active.config, editorConfig)
+  const basedOn = sourceDraft?.based_on_version_id ? ready.versions.find((v) => v.id === sourceDraft.based_on_version_id) : null
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0 space-y-1">
           <p className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="text-muted-foreground">Active version</span>
-            <span className="font-mono text-[13px]">{active.label}</span>
+            <span className="text-muted-foreground">Editing</span>
+            {sourceVersion ? (
+              <span className="font-mono text-[13px]">{sourceVersion.label}</span>
+            ) : (
+              <span className="font-medium">{sourceDraft!.name}</span>
+            )}
+            {isActiveSource && <Badge variant="success">Active</Badge>}
+            {sourceVersion && !isActiveSource && <Badge variant="neutral">Published, not active</Badge>}
+            {sourceDraft && <Badge variant="neutral">Draft</Badge>}
             {dirty && <Badge variant="warning">Unsaved changes</Badge>}
           </p>
           <p className="text-xs text-muted-foreground">
-            Version {active.version} · published by {active.published_by} · {when(active.published_at)}
+            {sourceVersion
+              ? `Version ${sourceVersion.version} · published by ${sourceVersion.published_by} · ${when(sourceVersion.published_at)}`
+              : `Draft · saved ${when(sourceDraft!.updated_at)}${basedOn ? ` · started from version ${basedOn.version}` : ""}`}
+            {!isActiveSource && (
+              <>
+                {" · "}active: <span className="font-mono">{active.label}</span>
+              </>
+            )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <VersionsSheet
-            versions={icp.config.versions}
+            versions={ready.versions}
+            drafts={ready.drafts}
             activeId={active.id}
-            draftMatches={matching}
-            onLoad={(v) => setDraft({ ...v.config, version: active.config.version })}
-            onChanged={icp.reload}
-          />
-          <Button variant="outline" size="sm" onClick={() => setDraft({ ...DEFAULT_ICP_CONFIG, version: active.config.version })} disabled={sameConfig(draft, DEFAULT_ICP_CONFIG)}>
-            <RotateCcw />
-            Reset to defaults
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => setDraftState(null)} disabled={!dirty}>
-            <Undo2 />
-            Discard
-          </Button>
-          <PublishDialog
-            active={active}
-            nextVersion={nextVersion}
-            draft={draft}
-            errors={errors}
-            dirty={dirty}
-            onReload={icp.reload}
-            onPublished={(v) => {
-              setPublished(v)
-              setDraftState(null)
+            editing={source}
+            onOpen={openSource}
+            onActivate={(v) => setActivating(v)}
+            onChanged={() => {
               icp.reload()
+              companies.reload()
             }}
           />
+          {!isActiveSource && !dirty && (
+            <Button variant="outline" size="sm" onClick={() => go(null)}>
+              <X />
+              Close
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setEditor({ ...DEFAULT_ICP_CONFIG })}
+            disabled={sameConfig(editorConfig, DEFAULT_ICP_CONFIG)}
+            title="Load the original default settings into the editor (nothing is saved)"
+          >
+            <RotateCcw />
+            Start from default
+          </Button>
+          {dirty && (
+            <Button variant="outline" size="sm" onClick={() => setConfirm({ kind: "discard" })}>
+              <Undo2 />
+              Discard changes
+            </Button>
+          )}
+          {sourceDraft && !dirty && (
+            <Button variant="outline" size="sm" onClick={() => setConfirm({ kind: "delete-draft" })}>
+              <Trash2 />
+              Delete draft
+            </Button>
+          )}
+          {(dirty || sourceDraft) && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={savingDraft || (!!sourceDraft && !dirty)}
+              onClick={() => {
+                if (sourceDraft) void saveDraft(sourceDraft.name)
+                else {
+                  setDraftName(`Draft from ${sourceVersion!.label}`)
+                  setConfirm({ kind: "name-draft" })
+                }
+              }}
+            >
+              <Save />
+              {savingDraft ? "Saving…" : sourceDraft ? "Save changes" : "Save as draft"}
+            </Button>
+          )}
+          {sourceVersion && !dirty && !isActiveSource && (
+            <Button size="sm" onClick={() => setActivating(sourceVersion)}>
+              <CircleCheck />
+              Activate version {sourceVersion.version}
+            </Button>
+          )}
+          {(dirty || sourceDraft) && (
+            <PublishDialog
+              active={active}
+              nextVersion={nextVersion}
+              draft={editorConfig}
+              errors={errors}
+              dirty={dirty || !!sourceDraft}
+              draftId={sourceDraft?.id ?? null}
+              label={sourceDraft ? "Publish" : "Publish new version"}
+              onReload={icp.reload}
+              onActivateExisting={(id) => {
+                const v = ready.versions.find((x) => x.id === id)
+                if (v) setActivating(v)
+              }}
+              onPublished={async (v) => {
+                await icp.reload()
+                go(null)
+                setNotice({ tone: "success", text: `Published ${v.label}. New research uses it now; saved scores keep their version until you recalculate them.` })
+              }}
+            />
+          )}
         </div>
       </div>
 
-      {published && published.id === active.id && (
-        <div role="status" className="flex flex-wrap items-start gap-3 rounded-xl border border-success-border bg-success-soft px-4 py-3 text-sm text-success-foreground">
-          <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0" />
-          <p className="min-w-0 flex-1">
-            Published <span className="font-mono text-[13px]">{published.label}</span>. New research uses it now. Saved
-            scores keep their version until you recalculate them below.
-          </p>
+      {notice && (
+        <div
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={cn(
+            "flex flex-wrap items-start gap-3 rounded-xl border px-4 py-3 text-sm",
+            notice.tone === "success" && "border-success-border bg-success-soft text-success-foreground",
+            notice.tone === "info" && "bg-muted/40",
+            notice.tone === "error" && "border-danger-border bg-danger-soft text-danger-foreground",
+          )}
+        >
+          <p className="min-w-0 flex-1">{notice.text}</p>
+          {notice.openVersionId !== undefined && (
+            <Button variant="outline" size="xs" onClick={() => { setNotice(null); go({ kind: "version", id: notice.openVersionId! }) }}>
+              Open that version
+            </Button>
+          )}
+          <Button variant="ghost" size="icon-xs" aria-label="Dismiss" onClick={() => setNotice(null)}>
+            <X />
+          </Button>
         </div>
       )}
 
-      {dirty && errors.length > 0 && (
+      {vsActive.length > 0 && (
+        <div className="rounded-xl border bg-muted/30 px-4 py-3 text-sm">
+          <p className="font-medium">
+            Compared with the active version (<span className="font-mono text-[13px]">{active.label}</span>)
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
+            {vsActive.map((c) => (
+              <li key={c.text}>
+                <ChangeText text={c.text} />
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-xs text-muted-foreground">The preview shows how this would change a saved company's score.</p>
+        </div>
+      )}
+
+      {(dirty || sourceDraft) && errors.length > 0 && (
         <div role="alert" className="rounded-xl border border-danger-border bg-danger-soft px-4 py-3 text-sm text-danger-foreground">
-          <p className="font-medium">This draft can't be published yet</p>
+          <p className="font-medium">These settings can't be published yet</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs">
             {errors.map((e) => (
               <li key={e}>{e}</li>
@@ -160,16 +345,16 @@ export function IcpStudioPage() {
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
           <AssistantPanel
-            draft={draft}
-            onApply={(config) => setDraft({ ...config, version: active.config.version })}
+            draft={editorConfig}
+            onApply={setEditor}
             companies={withEvidence}
             selectedDomain={previewRecord?.domain ?? null}
             onSelectCompany={selectCompany}
             sampleMode={apiMode === "mock"}
           />
-          <WeightsCard draft={draft} onChange={setDraft} previewCriteria={preview?.draft?.criteria ?? null} previewName={previewName} />
-          <CriteriaCard draft={draft} onChange={setDraft} />
-          <RequirementsCard draft={draft} onChange={setDraft} />
+          <WeightsCard draft={editorConfig} onChange={setEditor} previewCriteria={preview?.draft?.criteria ?? null} previewName={previewName} />
+          <CriteriaCard draft={editorConfig} onChange={setEditor} />
+          <RequirementsCard draft={editorConfig} onChange={setEditor} />
         </div>
         <div className="space-y-6 lg:sticky lg:top-20 lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:pb-1">
           {companies.status === "loading" ? (
@@ -181,21 +366,121 @@ export function IcpStudioPage() {
               record={previewRecord}
               onSelect={selectCompany}
               preview={preview}
-              dirty={dirty}
+              dirty={vsActive.length > 0}
               publishedLabel={active.label}
             />
           )}
-          <RecalculateCard
-            publishedLabel={active.label}
-            outdated={outdated}
-            legacy={legacy}
-            onDone={companies.reload}
-          />
+          <RecalculateCard publishedLabel={active.label} outdated={outdated} legacy={legacy} onDone={companies.reload} />
         </div>
       </div>
 
+      {activating && (
+        <ActivateDialog
+          target={activating}
+          active={active}
+          onClose={() => setActivating(null)}
+          onActivated={async (v) => {
+            setActivating(null)
+            await icp.reload()
+            go(null)
+            setNotice({
+              tone: "success",
+              text: `Activated ${v.label}. No new version was created. Saved scores keep their version until you recalculate saved companies.`,
+            })
+          }}
+        />
+      )}
+      {confirm?.kind === "discard" && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setConfirm(null)}
+          title="Discard unsaved changes?"
+          description={`The editor goes back to ${sourceVersion ? sourceVersion.label : `the saved draft "${sourceDraft!.name}"`}.`}
+          confirmLabel="Discard changes"
+          destructive
+          onConfirm={clearEdit}
+        />
+      )}
+      {confirm?.kind === "switch" && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setConfirm(null)}
+          title="Discard unsaved changes?"
+          description="Opening another configuration drops your unsaved edits. Save them as a draft first if you want to keep them."
+          confirmLabel="Discard and open"
+          destructive
+          onConfirm={() => go(confirm.next)}
+        />
+      )}
+      {confirm?.kind === "delete-draft" && sourceDraft && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setConfirm(null)}
+          title="Delete this draft?"
+          description={`"${sourceDraft.name}" will be removed. Drafts aren't used by any score.`}
+          confirmLabel="Delete draft"
+          destructive
+          onConfirm={async () => {
+            await api.deleteIcpDraft(sourceDraft.id)
+            await icp.reload()
+            go(null)
+          }}
+        />
+      )}
+      {confirm?.kind === "name-draft" && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && setConfirm(null)}
+          title="Save as draft"
+          description="Drafts aren't active or published. You can keep editing, then publish when ready."
+          confirmLabel="Save draft"
+          onConfirm={() => saveDraft(draftName)}
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="draft-name">Name</Label>
+            <Input id="draft-name" value={draftName} maxLength={80} onChange={(e) => setDraftName(e.target.value)} className="md:text-sm" />
+          </div>
+        </ConfirmDialog>
+      )}
     </div>
   )
+}
+
+interface Notice {
+  tone: "success" | "info" | "error"
+  text: string
+  /** Offer to open an existing version (e.g. the settings match it). */
+  openVersionId?: number
+}
+
+type PendingConfirm =
+  | { kind: "discard" }
+  | { kind: "switch"; next: EditorSource | null }
+  | { kind: "delete-draft" }
+  | { kind: "name-draft" }
+
+const EDIT_KEY = "psycray-icp-editor"
+
+/** Unsaved edits survive a refresh of this tab (sessionStorage). Saved drafts live in the database. */
+function readStoredEdit(): { key: string; config: IcpConfig } | null {
+  try {
+    const raw = sessionStorage.getItem(EDIT_KEY)
+    const v: unknown = raw ? JSON.parse(raw) : null
+    return v && typeof v === "object" && "key" in v && "config" in v
+      ? { key: String((v as { key: unknown }).key), config: normalizeConfig((v as { config: unknown }).config) }
+      : null
+  } catch {
+    return null
+  }
+}
+
+function storeEdit(value: { key: string; config: IcpConfig } | null) {
+  try {
+    if (value) sessionStorage.setItem(EDIT_KEY, JSON.stringify(value))
+    else sessionStorage.removeItem(EDIT_KEY)
+  } catch {
+    // Storage unavailable: edits just won't survive a refresh
+  }
 }
 
 function StudioSkeleton() {
