@@ -241,6 +241,5 @@ so loading states show up during development.
 - [x] **Phase 2.1a:** Live research flow (jobs, status, results view)
 - [x] **Phase 2 shell:** Design system, collapsible sidebar, mobile drawer, light/dark theme
 - [x] **Phase 3:** Overview dashboard (sample data)
-- [ ] **Phase 2.1b:** Research history, saved briefs, access control, VPS deploy
-- [ ] **Phase 2.2:** Configurable ICP
-- [ ] **Phase 2.3:** Historical sales analysis (optional)
+- [x] **Phase 2.1b:** Research history, saved briefs, access control, VPS deploy
+- [x] **Phase 2.2:** Configurable ICP
