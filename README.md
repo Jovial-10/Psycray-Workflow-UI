@@ -8,11 +8,6 @@ facts from the company's website, gathers growth signals with Exa, synthesizes
 evidence with OpenAI, calculates an ICP score, writes an account brief, and
 caches the result in Neon PostgreSQL. This app is the interface to all of that.
 
-> **Status: Phase 2.1, live research flow + design system and app shell.**
-> **Company Research** starts real n8n research and shows the results. The
-> other routes are still placeholders. See [docs/DEVLOG.md](docs/DEVLOG.md)
-> for progress and next steps.
-
 ---
 
 ## Quick start
